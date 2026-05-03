@@ -1,0 +1,167 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Pharmacie MindSphere{% endblock %}
+
+{% block body %}
+<section class="pharmacy-shell">
+    <div class="pharmacy-hero">
+        <div>
+            <p class="eyebrow">Pharmacie</p>
+            <h1>{{ is_granted('ROLE_PHARMACIST') or is_granted('ROLE_ADMIN') ? 'Espace pharmacie' : 'Mes ordonnances' }}</h1>
+            <p class="muted">Votre ordonnance est disponible. Vous pouvez la télécharger ou l’envoyer à une pharmacie partenaire avec votre accord.</p>
+        </div>
+        <div class="hero-actions">
+            {% if is_granted('ROLE_PRACTITIONER') %}
+                <a class="btn-primary" href="{{ path('app_pharmacy_prescription_new') }}">Nouvelle ordonnance</a>
+            {% endif %}
+            {% if is_granted('ROLE_ADMIN') %}
+                <a class="btn-secondary" href="{{ path('app_pharmacy_new') }}">Ajouter pharmacie</a>
+            {% endif %}
+            {% if is_granted('ROLE_PHARMACIST') %}
+                <a class="btn-secondary" href="{{ path('app_pharmacy_stock_new') }}">Ajouter stock</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="pharmacy-grid">
+        <section class="pharmacy-panel">
+            <h2>{{ is_granted('ROLE_PHARMACIST') or is_granted('ROLE_ADMIN') ? 'Demandes pharmacie' : 'Ordonnances reçues' }}</h2>
+            {% if is_granted('ROLE_PHARMACIST') and managedPharmacy %}
+                <p class="muted">Pharmacie gérée: {{ managedPharmacy.name }}</p>
+            {% endif %}
+
+            {% if is_granted('ROLE_PHARMACIST') or is_granted('ROLE_ADMIN') %}
+                {% if orders %}
+                    <div class="card-list">
+                        {% for order in orders %}
+                            <article class="data-card">
+                                <div class="card-head">
+                                    <div>
+                                        <strong>{{ order.patient.nom }}</strong>
+                                        <span>{{ order.patient.telephone ?: 'Téléphone non renseigné' }}</span>
+                                    </div>
+                                    <span class="status-badge">{{ order.status }}</span>
+                                </div>
+                                <p>{{ order.pharmacy.name }} - {{ order.createdAt|date('d/m/Y H:i') }}</p>
+                                <a class="btn-primary-small" href="{{ path('app_pharmacy_order_show', {id: order.id}) }}">Ouvrir la demande</a>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">Aucune demande envoyée à votre pharmacie pour le moment.</p>
+                {% endif %}
+            {% else %}
+                {% if prescriptions %}
+                    <div class="card-list">
+                        {% for prescription in prescriptions %}
+                            <article class="data-card">
+                                <div class="card-head">
+                                    <div>
+                                        <strong>Ordonnance du {{ prescription.createdAt|date('d/m/Y') }}</strong>
+                                        <span>Dr {{ prescription.doctor.nom }}</span>
+                                    </div>
+                                    <span class="status-badge">{{ prescription.status }}</span>
+                                </div>
+                                <p>{{ prescription.aiSummary ?: 'Ordonnance disponible dans votre espace patient.' }}</p>
+                                <a class="btn-primary-small" href="{{ path('app_pharmacy_prescription_show', {id: prescription.id}) }}">Voir l’ordonnance</a>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">Aucune ordonnance disponible.</p>
+                {% endif %}
+            {% endif %}
+        </section>
+
+        <section class="pharmacy-panel">
+            <h2>{{ is_granted('ROLE_PHARMACIST') or is_granted('ROLE_ADMIN') ? 'Commandes récentes' : 'Suivi commandes' }}</h2>
+            {% if orders %}
+                <div class="card-list compact">
+                    {% for order in orders %}
+                        <article class="data-card">
+                            <strong>{{ order.pharmacy.name }}</strong>
+                            <span class="status-badge">{{ order.status }}</span>
+                            <span>{{ order.deliveryType == 'DELIVERY' ? 'Livraison à domicile' : 'Retrait en pharmacie' }}</span>
+                            <a class="btn-secondary-small" href="{{ path('app_pharmacy_order_show', {id: order.id}) }}">Suivre</a>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">Aucune commande pharmacie en cours.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    {% if is_granted('ROLE_PHARMACIST') and not is_granted('ROLE_ADMIN') %}
+        <section class="pharmacy-panel">
+            <h2>Mon stock</h2>
+            {% if managedPharmacy %}
+                <p class="muted">Vous gérez le stock de {{ managedPharmacy.name }}. Les quantités diminuent automatiquement quand une commande est marquée livrée.</p>
+            {% endif %}
+            {% if stocks %}
+                <div class="pharmacy-cards">
+                    {% for stock in stocks %}
+                        <article class="data-card">
+                            <strong>{{ stock.medicationName }}</strong>
+                            <span>{{ stock.dosage ?: 'Dosage non renseigné' }}</span>
+                            <span class="status-badge">{{ stock.quantity }} en stock</span>
+                            {% if stock.price is not null %}
+                                <span>{{ stock.price|number_format(2, ',', ' ') }} TND</span>
+                            {% endif %}
+                            <a class="btn-secondary-small" href="{{ path('app_pharmacy_stock_edit', {id: stock.id}) }}">Modifier</a>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">Aucun médicament en stock pour le moment.</p>
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if not is_granted('ROLE_PHARMACIST') or is_granted('ROLE_ADMIN') %}
+    <section class="pharmacy-panel">
+        <h2>Pharmacies partenaires actives</h2>
+        <p class="privacy-note">Les pharmacies proches sont affichées à titre indicatif. Votre ordonnance ne leur est pas envoyée automatiquement.</p>
+        <div class="pharmacy-cards">
+            {% for pharmacy in pharmacies %}
+                <article class="data-card">
+                    <strong>{{ pharmacy.name }}</strong>
+                    <span>{{ pharmacy.address }}{% if pharmacy.city %}, {{ pharmacy.city }}{% endif %}</span>
+                    {% if pharmacy.phone %}<span>{{ pharmacy.phone }}</span>{% endif %}
+                    <a class="btn-secondary-small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query={% if pharmacy.latitude is not null and pharmacy.longitude is not null %}{{ pharmacy.latitude }},{{ pharmacy.longitude }}{% else %}{{ (pharmacy.name ~ ' ' ~ pharmacy.address ~ ' ' ~ (pharmacy.city ?: '') ~ ' Tunisie')|url_encode }}{% endif %}">Ouvrir maps</a>
+                </article>
+            {% else %}
+                <p class="empty-state">Aucune pharmacie partenaire active.</p>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block stylesheets %}
+{{ parent() }}
+<style>
+    body { background: #F4F7F5; }
+    .pharmacy-shell { max-width: 1180px; margin: 0 auto; padding: 2rem 1rem 3rem; display: grid; gap: 1.25rem; color: #1F2937; }
+    .pharmacy-hero, .pharmacy-panel { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 18px; padding: 1.25rem; box-shadow: 0 18px 38px rgba(31,41,55,.07); }
+    .pharmacy-hero { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .pharmacy-hero h1, .pharmacy-panel h2 { margin: 0; }
+    .muted, .data-card span, .data-card p, .privacy-note { color: #6B7280; }
+    .eyebrow { margin: 0 0 .35rem; color: #2E7D72; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; font-weight: 800; }
+    .hero-actions, .card-head { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: center; }
+    .pharmacy-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr); gap: 1rem; }
+    .card-list, .pharmacy-cards { display: grid; gap: .8rem; margin-top: 1rem; }
+    .pharmacy-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .data-card { display: grid; gap: .55rem; padding: 1rem; background: #F8FAF9; border: 1px solid #E5E7EB; border-radius: 14px; }
+    .status-badge { width: fit-content; padding: .3rem .65rem; border-radius: 999px; background: #E8F8F5; color: #1B5E57; font-weight: 800; font-size: .78rem; }
+    .privacy-note { padding: .85rem 1rem; border: 1px solid #E5E7EB; border-radius: 14px; background: #F4F7F5; }
+    .btn-primary, .btn-secondary, .btn-primary-small, .btn-secondary-small { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; text-decoration: none; font-weight: 800; border: 0; cursor: pointer; }
+    .btn-primary, .btn-secondary { padding: .82rem 1rem; }
+    .btn-primary-small, .btn-secondary-small { width: fit-content; padding: .55rem .85rem; font-size: .9rem; }
+    .btn-primary, .btn-primary-small { background: #2E7D72; color: #fff; }
+    .btn-secondary, .btn-secondary-small { background: #E8F8F5; color: #1B5E57; }
+    .empty-state { color: #6B7280; padding: 1rem; background: #F8FAF9; border-radius: 14px; }
+    @media (max-width: 980px) { .pharmacy-grid, .pharmacy-cards { grid-template-columns: 1fr; } .pharmacy-hero { flex-direction: column; align-items: stretch; } }
+</style>
+{% endblock %}

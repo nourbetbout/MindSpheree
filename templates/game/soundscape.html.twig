@@ -1,0 +1,355 @@
+﻿{# templates/game/soundscape.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Soundscape - Méditation Sonore{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#0a0a2e] to-[#1a1a3e] flex items-center justify-center p-4">
+    <div class="bg-black/40 backdrop-blur-xl rounded-3xl p-8 max-w-2xl w-full border border-white/20">
+        <div class="text-center mb-6">
+            <div class="text-7xl mb-3">🎵</div>
+            <h1 class="text-3xl font-bold text-white">Soundscape</h1>
+            <p class="text-blue-300 text-sm">Créez votre paysage sonore apaisant</p>
+        </div>
+        
+        <!-- Visualisation -->
+        <div class="bg-black/30 rounded-2xl p-6 mb-6">
+            <canvas id="visualizer" width="500" height="150" class="w-full rounded-xl"></canvas>
+        </div>
+        
+        <!-- Sons -->
+        <div class="grid grid-cols-2 gap-3 mb-6">
+            <div class="sound-card bg-cyan-500/20 rounded-xl p-3 text-center cursor-pointer transition-all hover:scale-105 border border-cyan-500/30" data-sound="rain">
+                <div class="text-3xl mb-1">🌧️</div>
+                <div class="text-white text-sm">Pluie</div>
+                <input type="range" class="volume-slider w-full mt-2" min="0" max="100" value="30" data-sound="rain">
+                <div class="text-xs text-cyan-300 mt-1">Apaisant</div>
+            </div>
+            <div class="sound-card bg-green-500/20 rounded-xl p-3 text-center cursor-pointer transition-all hover:scale-105 border border-green-500/30" data-sound="forest">
+                <div class="text-3xl mb-1">🌲</div>
+                <div class="text-white text-sm">Forêt</div>
+                <input type="range" class="volume-slider w-full mt-2" min="0" max="100" value="30" data-sound="forest">
+                <div class="text-xs text-green-300 mt-1">Revigorant</div>
+            </div>
+            <div class="sound-card bg-blue-500/20 rounded-xl p-3 text-center cursor-pointer transition-all hover:scale-105 border border-blue-500/30" data-sound="ocean">
+                <div class="text-3xl mb-1">🌊</div>
+                <div class="text-white text-sm">Océan</div>
+                <input type="range" class="volume-slider w-full mt-2" min="0" max="100" value="30" data-sound="ocean">
+                <div class="text-xs text-blue-300 mt-1">Calme</div>
+            </div>
+            <div class="sound-card bg-purple-500/20 rounded-xl p-3 text-center cursor-pointer transition-all hover:scale-105 border border-purple-500/30" data-sound="meditation">
+                <div class="text-3xl mb-1">🕉️</div>
+                <div class="text-white text-sm">Méditation</div>
+                <input type="range" class="volume-slider w-full mt-2" min="0" max="100" value="30" data-sound="meditation">
+                <div class="text-xs text-purple-300 mt-1">Zen</div>
+            </div>
+        </div>
+        
+        <!-- Timer -->
+        <div class="text-center mb-6">
+            <div class="text-5xl font-bold text-white font-mono" id="timer">05:00</div>
+            <div class="flex justify-center gap-4 mt-3">
+                <button id="playBtn" class="px-6 py-2 bg-green-500 rounded-xl font-semibold hover:bg-green-600 transition">▶ Démarrer</button>
+                <button id="stopBtn" class="px-6 py-2 bg-red-500 rounded-xl font-semibold hover:bg-red-600 transition" disabled>⏹ Arrêter</button>
+                <button id="muteAllBtn" class="px-6 py-2 bg-gray-500 rounded-xl font-semibold hover:bg-gray-600 transition">🔇 Muet</button>
+            </div>
+        </div>
+        
+        <!-- Volume global -->
+        <div class="mb-4">
+            <div class="text-white text-sm mb-1">Volume global</div>
+            <input type="range" id="globalVolume" min="0" max="100" value="50" class="w-full">
+        </div>
+        
+        <!-- Message -->
+        <div id="meditationMessage" class="text-center text-gray-300 text-sm italic"></div>
+        
+        <button onclick="window.close()" class="mt-6 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition">Fermer</button>
+    </div>
+</div>
+
+<script>
+    // Sons
+    const soundSources = {
+        rain: [
+            '/sounds/lorenzobuczek-sleepy-rain-116521.mp3',
+            '/sounds/rain.mp3',
+        ],
+        forest: [
+            '/sounds/kalsstockmedia-free-soul-tibetan-style-bowl-sound-healing-485737.mp3',
+            '/sounds/forest.mp3',
+        ],
+        ocean: [
+            '/sounds/ocean.mp3',
+            '/sounds/quietphase-meditation-music-meditation-486836.mp3',
+        ],
+        meditation: [
+            '/sounds/meditation.mp3',
+            '/sounds/quietphase-meditation-music-meditation-486836.mp3',
+        ],
+    };
+
+    const sounds = {
+        rain: null,
+        forest: null,
+        ocean: null,
+        meditation: null
+    };
+    
+    let activeSounds = ['rain'];
+    let timerInterval = null;
+    let timeLeft = 300;
+    let isPlaying = false;
+    let pointsAdded = false;
+    let animationId = null;
+    
+    const messages = [
+        "🧘 Laissez vos pensées s'écouler comme l'eau...",
+        "🌊 Respirez profondément...",
+        "🕉️ Vous êtes ici, maintenant, en paix...",
+        "🌲 La nature vous entoure de sa sérénité...",
+        "✨ Chaque souffle vous apaise un peu plus...",
+        "🎵 Laissez-vous porter par les sons...",
+        "💙 La paix intérieure est à portée de main..."
+    ];
+
+    function buildAudio(soundName) {
+        const sources = soundSources[soundName] || [];
+        const audio = new Audio();
+        let currentIndex = 0;
+
+        const applySource = () => {
+            if (!sources[currentIndex]) {
+                return;
+            }
+
+            audio.src = sources[currentIndex];
+            audio.loop = true;
+            audio.preload = 'auto';
+            audio.load();
+        };
+
+        audio.addEventListener('error', () => {
+            currentIndex++;
+            if (sources[currentIndex]) {
+                applySource();
+            }
+        });
+
+        applySource();
+
+        return audio;
+    }
+    
+    // Charger les sons MP3
+    function loadSounds() {
+        sounds.rain = buildAudio('rain');
+        sounds.forest = buildAudio('forest');
+        sounds.ocean = buildAudio('ocean');
+        sounds.meditation = buildAudio('meditation');
+        
+        for (let key in sounds) {
+            sounds[key].loop = true;
+            sounds[key].volume = 0.3;
+        }
+    }
+
+    function refreshSoundCards() {
+        document.querySelectorAll('.sound-card').forEach(card => {
+            const soundName = card.dataset.sound;
+            const selected = activeSounds.includes(soundName);
+            card.style.opacity = selected ? '1' : '0.6';
+            card.style.transform = selected ? 'scale(1.02)' : 'scale(1)';
+        });
+    }
+    
+    function updateTimerDisplay() {
+        const mins = Math.floor(timeLeft / 60);
+        const secs = timeLeft % 60;
+        document.getElementById('timer').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        
+        if (timeLeft <= 0 && !pointsAdded) {
+            completeMeditation();
+        }
+    }
+    
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            if (timeLeft > 0 && isPlaying) {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft % 30 === 0 && timeLeft > 0) {
+                    document.getElementById('meditationMessage').innerText = messages[Math.floor(Math.random() * messages.length)];
+                }
+            }
+        }, 1000);
+    }
+    
+    async function completeMeditation() {
+        if (pointsAdded) return;
+        isPlaying = false;
+        pointsAdded = true;
+        clearInterval(timerInterval);
+        
+        stopAllSounds();
+        
+        const points = 40;
+        await fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: points })
+        });
+        
+        alert(`🧘 Méditation complétée ! +${points} points gagnés !`);
+        
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('stopBtn').disabled = true;
+        document.getElementById('meditationMessage').innerText = "✨ Félicitations ! Vous avez complété votre session ✨";
+    }
+    
+    function playSound(soundName) {
+        if (sounds[soundName] && isPlaying) {
+            sounds[soundName].play().catch(() => {});
+            if (!activeSounds.includes(soundName)) {
+                activeSounds.push(soundName);
+            }
+        }
+    }
+    
+    function stopSound(soundName) {
+        if (sounds[soundName]) {
+            sounds[soundName].pause();
+            sounds[soundName].currentTime = 0;
+            activeSounds = activeSounds.filter(s => s !== soundName);
+        }
+    }
+    
+    function stopAllSounds() {
+        for (let key in sounds) {
+            if (sounds[key]) {
+                sounds[key].pause();
+                sounds[key].currentTime = 0;
+            }
+        }
+        activeSounds = [];
+        refreshSoundCards();
+    }
+    
+    // Visualiseur
+    const canvas = document.getElementById('visualizer');
+    const ctx = canvas.getContext('2d');
+    
+    function drawVisualizer() {
+        if (!isPlaying) {
+            ctx.fillStyle = '#0a0a2e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            animationId = requestAnimationFrame(drawVisualizer);
+            return;
+        }
+        
+        const bars = 48;
+        const barWidth = canvas.width / bars;
+        
+        ctx.fillStyle = '#0a0a2e';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        
+        for (let i = 0; i < bars; i++) {
+            const height = 20 + Math.random() * 80;
+            const hue = 200 + (activeSounds.length * 20);
+            ctx.fillStyle = `hsl(${hue}, 70%, 60%)`;
+            ctx.fillRect(i * barWidth, canvas.height - height, barWidth - 2, height);
+        }
+        
+        animationId = requestAnimationFrame(drawVisualizer);
+    }
+    
+    // Événements
+    document.querySelectorAll('.sound-card').forEach(card => {
+        const soundName = card.dataset.sound;
+        
+        card.onclick = (e) => {
+            if (e.target.classList.contains('volume-slider')) return;
+            if (isPlaying) {
+                if (activeSounds.includes(soundName)) {
+                    stopSound(soundName);
+                } else {
+                    playSound(soundName);
+                }
+            } else {
+                if (activeSounds.includes(soundName)) {
+                    activeSounds = activeSounds.filter(s => s !== soundName);
+                } else {
+                    activeSounds.push(soundName);
+                }
+            }
+            refreshSoundCards();
+        };
+        
+        const slider = card.querySelector('.volume-slider');
+        slider.oninput = (e) => {
+            const vol = e.target.value / 100;
+            if (sounds[soundName]) sounds[soundName].volume = vol;
+        };
+    });
+    
+    document.getElementById('playBtn').onclick = () => {
+        isPlaying = true;
+        pointsAdded = false;
+        timeLeft = 300;
+        updateTimerDisplay();
+        startTimer();
+        drawVisualizer();
+
+        if (activeSounds.length === 0) {
+            activeSounds = ['rain'];
+        }
+        
+        document.getElementById('playBtn').disabled = true;
+        document.getElementById('stopBtn').disabled = false;
+        
+        activeSounds.forEach(sound => {
+            sounds[sound].currentTime = 0;
+            sounds[sound].play().catch(() => {});
+        });
+        
+        refreshSoundCards();
+        document.getElementById('meditationMessage').innerText = messages[0];
+    };
+    
+    document.getElementById('stopBtn').onclick = () => {
+        isPlaying = false;
+        stopAllSounds();
+        clearInterval(timerInterval);
+        
+        document.getElementById('playBtn').disabled = false;
+        document.getElementById('stopBtn').disabled = true;
+        refreshSoundCards();
+    };
+    
+    document.getElementById('muteAllBtn').onclick = () => {
+        stopAllSounds();
+    };
+    
+    document.getElementById('globalVolume').oninput = (e) => {
+        const vol = e.target.value / 100;
+        for (let key in sounds) {
+            if (sounds[key]) sounds[key].volume = vol;
+        }
+    };
+    
+    // Initialisation
+    loadSounds();
+    refreshSoundCards();
+    document.getElementById('meditationMessage').innerText = "Choisissez vos ambiances, puis lancez la session.";
+    drawVisualizer();
+</script>
+{% endblock %}
+

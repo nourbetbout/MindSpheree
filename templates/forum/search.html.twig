@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Recherche – Forum{% endblock %}
+
+{% block body %}
+<div class="feed-container">
+    <a href="{{ path('app_forum_index') }}" class="back-link">← Forum</a>
+    <h1 class="feed-title">Recherche avancée</h1>
+
+    {# Search form #}
+    <div class="search-form-container">
+        {{ form_start(searchForm, {method: 'GET'}) }}
+            <div class="search-row">
+                {{ form_widget(searchForm.keyword) }}
+                {{ form_widget(searchForm.category) }}
+                {{ form_widget(searchForm.sort) }}
+                <button type="submit" class="btn-primary">🔍 Rechercher</button>
+            </div>
+        {{ form_end(searchForm) }}
+    </div>
+
+    {# Results #}
+    {% if posts is defined %}
+        <h2>Résultats ({{ posts|length }})</h2>
+        <div class="post-feed">
+            {% for post in posts %}
+                <article class="post-card">
+                    <div class="post-main">
+                        <div class="post-header">
+                            <div class="post-author">
+                                {% if post.author.photoUrl %}
+                                    <img src="{{ asset(post.author.photoUrl) }}" alt="avatar" class="avatar-small">
+                                {% else %}
+                                    <span class="avatar-placeholder-small">{{ post.author.email|first|upper }}</span>
+                                {% endif %}
+                                <span class="author-name">{{ post.author.nom ?: post.author.email }}</span>
+                                <span class="post-date">{{ post.createdAt|date('d/m/Y') }}</span>
+                            </div>
+                        </div>
+                        <h2 class="post-title">
+                            <a href="{{ path('app_forum_post_show', {id: post.id}) }}">{{ post.title }}</a>
+                        </h2>
+                        {% if post.mediaName %}
+                            <div class="post-media-thumb">
+                                {% set extension = post.mediaName|split('.')|last|lower %}
+                                {% if extension in ['jpg', 'jpeg', 'png', 'gif', 'webp'] %}
+                                    <img src="{{ asset('uploads/post_media/' ~ post.mediaName) }}" alt="image" class="thumb-img">
+                                {% elseif extension in ['mp4', 'webm', 'ogg'] %}
+                                    <video class="thumb-video" controls muted preload="metadata">
+                                        <source src="{{ asset('uploads/post_media/' ~ post.mediaName) }}" type="video/{{ extension }}">
+                                    </video>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                        <div class="post-excerpt">
+                            {{ post.content|slice(0, 300) }}{% if post.content|length > 300 %}…{% endif %}
+                        </div>
+                        <div class="post-footer">
+                            <span>💬 {{ post.comments|length }} commentaire(s)</span>
+                            <span>Score: {{ post.score }}</span>
+                        </div>
+                    </div>
+                </article>
+            {% else %}
+                <p class="empty">Aucun résultat trouvé.</p>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

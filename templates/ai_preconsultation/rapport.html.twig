@@ -1,0 +1,519 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rapport de préconsultation IA{% endblock %}
+
+{% block body %}
+{% set metadata = rapport.metadata ?? {} %}
+{% set theme = metadata.theme_label ?? 'Theme non renseigne' %}
+{% set score = metadata.score ?? rapport.scoreRisque %}
+{% set maxScore = metadata.max_score ?? 0 %}
+{% set severity = metadata.severity ?? 'Non estime' %}
+{% set riskLevel = metadata.risk_level ?? severity %}
+{% set isUrgent = metadata.urgent ?? false %}
+{% set crisisDetected = rapport.crisisDetected or (metadata.crisis_detected ?? false) %}
+{% set crisisQuestions = metadata.crisis_triggered_questions ?? [] %}
+{% set indicators = metadata.main_indicators ?? [] %}
+{% set suggestedQuestions = metadata.suggested_questions ?? [] %}
+
+<section class="report-shell">
+    <header class="report-header">
+        <p class="report-eyebrow">{{ isPractitionerView ? 'Vue praticien' : 'Résultat patient' }}</p>
+        <h1>{{ isPractitionerView ? 'Rapport de préconsultation IA' : 'Résumé de votre préconsultation' }}</h1>
+        <p>Généré le {{ rapport.date|date('d/m/Y H:i') }}</p>
+    </header>
+
+    {% if crisisDetected and not isPractitionerView %}
+        <section class="crisis-patient-card">
+            <p class="report-eyebrow">Message de sécurité</p>
+            <h2>Nous sommes là pour vous aider</h2>
+            <p>Vos réponses indiquent une détresse importante. Si vous êtes en danger immédiat, contactez les services d’urgence locaux ou rendez-vous au service d’urgence le plus proche.</p>
+            <p class="disclaimer">Ce message ne remplace pas une aide médicale urgente.</p>
+            <div class="patient-action-buttons">
+                <a href="{{ path('app_consultation_rendezvous_new') }}" class="btn-primary">Demander une consultation urgente</a>
+                <a href="{{ path('app_consultation_rendezvous_new') }}" class="btn-secondary">Contacter mon spécialiste</a>
+                <a href="{{ path('app_dashboard') }}" class="btn-secondary">Retour au tableau de bord</a>
+            </div>
+        </section>
+    {% elseif isUrgent %}
+        <div class="urgent-alert">
+            {{ metadata.safety_message ?? 'Vos réponses indiquent une détresse importante. Si vous êtes en danger immédiat, contactez les services d’urgence locaux ou rendez-vous au service d’urgence le plus proche.' }}
+        </div>
+    {% endif %}
+
+    <div class="report-grid">
+        <article class="report-card score-card">
+            <div class="risk-chart-wrap">
+                {{ render_chart(riskChart) }}
+                <div class="risk-chart-score">
+                    <strong>{{ score }}/{{ maxScore }}</strong>
+                    <span>Score</span>
+                </div>
+            </div>
+            <div>
+                <p class="report-eyebrow">Thème complété</p>
+                <h2>{{ theme }}</h2>
+                <div class="metric-row">
+                    <span>Niveau estimé</span>
+                    <strong class="severity severity-{{ severity|lower|replace({'e':'e', 'é':'e'}) }}">{{ severity }}</strong>
+                </div>
+                <div class="metric-row">
+                    <span>Niveau de risque</span>
+                    <strong>{{ riskLevel }}</strong>
+                </div>
+            </div>
+        </article>
+
+        <article class="report-card">
+            <h2>Observations principales</h2>
+            <p>{{ rapport.resume }}</p>
+            {% if indicators is not empty %}
+                <ul class="indicator-list">
+                    {% for indicator in indicators %}
+                        <li>{{ indicator }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </article>
+
+        <article class="report-card">
+            <h2>Recommandation</h2>
+            <p>{{ rapport.recommandations }}</p>
+            <p class="disclaimer">Ce résultat ne constitue pas un diagnostic médical. Il sert à mieux préparer votre consultation avec un professionnel.</p>
+        </article>
+    </div>
+
+    {% if not isPractitionerView %}
+        <div class="patient-actions report-card">
+            <div>
+                <h2>Prochaine étape</h2>
+                <p>Vous pouvez partager ce résumé avec un spécialiste ou planifier un rendez-vous depuis MindSphere.</p>
+            </div>
+            <div class="patient-action-buttons">
+                <a href="{{ path('app_consultation_rendezvous_new') }}" class="btn-primary">Prendre rendez-vous</a>
+                <a href="#rapport-details" class="btn-secondary">Voir le rapport</a>
+                <a href="{{ path('app_dashboard') }}" class="btn-secondary">Retour au tableau de bord</a>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if isPractitionerView %}
+        <section class="doctor-report report-card" id="rapport-details">
+            <div class="doctor-title-row">
+                <div>
+                    <p class="report-eyebrow">RAPPORT DE PRÉCONSULTATION IA</p>
+                    <h2>Évaluation à relire par le spécialiste</h2>
+                </div>
+                {% if isUrgent %}
+                    <span class="urgent-badge">Urgent</span>
+                {% endif %}
+            </div>
+
+            <div class="doctor-fields">
+                <div><span>Nom</span><strong>{{ rapport.user ? rapport.user.nom : 'Patient' }}</strong></div>
+                <div><span>Email</span><strong>{{ rapport.user ? rapport.user.email : 'Non renseigne' }}</strong></div>
+                <div><span>Date</span><strong>{{ rapport.date|date('d/m/Y H:i') }}</strong></div>
+                <div><span>Thème</span><strong>{{ theme }}</strong></div>
+                <div><span>Score total</span><strong>{{ score }}/{{ maxScore }}</strong></div>
+                <div><span>Niveau estimé</span><strong>{{ severity }}</strong></div>
+                <div><span>Niveau de risque</span><strong>{{ riskLevel }}</strong></div>
+                <div><span>Statut praticien</span><strong>{{ rapport.status }}</strong></div>
+            </div>
+
+            {% if crisisDetected %}
+                <div class="doctor-section crisis-section">
+                    <h3>Section alerte</h3>
+                    <div class="doctor-fields">
+                        <div><span>Risk level</span><strong>{{ riskLevel }}</strong></div>
+                        <div><span>Alerte médecin</span><strong>{{ rapport.doctorNotifiedAt ? rapport.doctorNotifiedAt|date('d/m/Y H:i') : 'En attente' }}</strong></div>
+                        <div><span>Statut</span><strong>{{ rapport.status }}</strong></div>
+                        <div><span>Action recommandée</span><strong>Évaluation rapide par un professionnel recommandée.</strong></div>
+                    </div>
+                    <p>{{ metadata.crisis_safety_summary ?? 'Les réponses peuvent indiquer une détresse importante. Aucune conclusion diagnostique n est établie automatiquement.' }}</p>
+                    <h4>Questions déclenchantes</h4>
+                    <ul class="indicator-list">
+                        {% for item in crisisQuestions %}
+                            <li>{{ item.question }} — réponse: {{ item.answer }}</li>
+                        {% else %}
+                            <li>Aucune question critique détaillée disponible.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div class="doctor-section">
+                <h3>Résumé IA</h3>
+                <p>Le patient rapporte plusieurs signes à explorer avec le spécialiste. Les réponses indiquent une fréquence notable de certains symptômes, sans établir de diagnostic.</p>
+                <p>{{ rapport.resume }}</p>
+            </div>
+
+            <div class="doctor-section">
+                <h3>Indicateurs principaux</h3>
+                <ul class="indicator-list">
+                    {% for indicator in indicators %}
+                        <li>{{ indicator }}</li>
+                    {% else %}
+                        <li>Aucun indicateur principal disponible.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="doctor-section">
+                <h3>Questions suggérées au spécialiste</h3>
+                <ol>
+                    {% for question in suggestedQuestions %}
+                        <li>{{ question }}</li>
+                    {% endfor %}
+                </ol>
+            </div>
+
+            <form method="post" action="{{ path('app_ai_rapport_doctor_review', { id: rapport.id }) }}" class="doctor-notes">
+                <input type="hidden" name="_token" value="{{ csrf_token('doctor_review_' ~ rapport.id) }}">
+                <label for="doctor_note">Notes du spécialiste</label>
+                <textarea id="doctor_note" name="doctor_note" rows="5" placeholder="Ajouter une note clinique ou un point à vérifier...">{{ rapport.doctorNote }}</textarea>
+                <div class="doctor-actions">
+                    <button class="btn-primary" type="submit" name="action" value="validate">Valider le rapport</button>
+                    <button class="btn-secondary" type="submit" name="action" value="note">Ajouter une note</button>
+                    <button class="btn-secondary" type="submit" name="action" value="schedule">Planifier consultation</button>
+                    <button class="btn-secondary" type="submit" name="action" value="reviewed">Marquer comme examiné</button>
+                    <button class="btn-secondary" type="button" onclick="window.print()">Exporter PDF</button>
+                </div>
+            </form>
+
+            <p class="disclaimer">Ce rapport est généré automatiquement par l’IA et ne remplace pas une évaluation clinique professionnelle.</p>
+        </section>
+    {% else %}
+        <section class="doctor-report report-card" id="rapport-details">
+            <p class="report-eyebrow">Rapport</p>
+            <h2>Détails à partager si vous le souhaitez</h2>
+            <div class="doctor-fields">
+                <div><span>Thème</span><strong>{{ theme }}</strong></div>
+                <div><span>Score</span><strong>{{ score }}/{{ maxScore }}</strong></div>
+                <div><span>Niveau</span><strong>{{ severity }}</strong></div>
+                <div><span>Risque</span><strong>{{ riskLevel }}</strong></div>
+            </div>
+            <p>{{ rapport.resume }}</p>
+            <p class="disclaimer">Ce résultat ne constitue pas un diagnostic médical. Il sert à mieux préparer votre consultation avec un professionnel.</p>
+        </section>
+    {% endif %}
+
+    <div class="report-actions">
+        <a href="{{ path(isPractitionerView ? 'app_ai_praticien_rapports' : 'app_ai_historique') }}" class="btn-secondary">
+            {{ isPractitionerView ? 'Voir les rapports patients' : 'Voir historique' }}
+        </a>
+        <a href="{{ path('app_dashboard') }}" class="btn-primary">Retour au tableau de bord</a>
+        <button onclick="window.print()" class="btn-secondary">Exporter PDF</button>
+    </div>
+</section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        body {
+            background: #F4F7F5;
+        }
+
+        .report-shell {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem 3rem;
+            color: #1F2937;
+        }
+
+        .report-header,
+        .report-card {
+            background: #FFFFFF;
+            border: 1px solid rgba(31, 41, 55, 0.08);
+            border-radius: 18px;
+            box-shadow: 0 18px 45px rgba(31, 41, 55, 0.07);
+        }
+
+        .report-header {
+            padding: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .report-header h1 {
+            margin: 0.25rem 0 0.45rem;
+            font-size: clamp(1.7rem, 3vw, 2.45rem);
+        }
+
+        .report-eyebrow {
+            color: #2E7D72;
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .report-card {
+            padding: 1.35rem;
+        }
+
+        .score-card {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 1.4rem;
+            align-items: center;
+        }
+
+        .risk-chart-wrap {
+            position: relative;
+            min-height: 220px;
+        }
+
+        .risk-chart-score {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-content: center;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .risk-chart-score strong {
+            font-size: 1.65rem;
+        }
+
+        .risk-chart-score span,
+        .metric-row span,
+        .doctor-fields span,
+        .report-header p {
+            color: #6B7280;
+        }
+
+        .metric-row,
+        .doctor-title-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .metric-row {
+            padding: 0.8rem 0;
+            border-top: 1px solid #E5ECE8;
+        }
+
+        .report-card p,
+        .indicator-list,
+        .doctor-section {
+            line-height: 1.65;
+        }
+
+        .indicator-list {
+            padding-left: 1.2rem;
+        }
+
+        .disclaimer {
+            margin-top: 1rem;
+            color: #6B7280;
+            font-size: 0.92rem;
+        }
+
+        .urgent-alert {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border-radius: 16px;
+            background: rgba(229, 115, 115, 0.14);
+            border: 1px solid rgba(229, 115, 115, 0.35);
+            color: #7f1d1d;
+            line-height: 1.6;
+        }
+
+        .crisis-patient-card,
+        .crisis-section {
+            margin-bottom: 1rem;
+            padding: 1.25rem;
+            border-radius: 18px;
+            background: #FDECEC;
+            border: 1px solid rgba(185, 28, 28, 0.18);
+            color: #1F2937;
+            box-shadow: 0 18px 45px rgba(31, 41, 55, 0.06);
+        }
+
+        .crisis-patient-card h2 {
+            margin: 0.25rem 0 0.65rem;
+            color: #B91C1C;
+        }
+
+        .crisis-patient-card p {
+            line-height: 1.65;
+        }
+
+        .crisis-section {
+            background: #FFF7F7;
+            border-color: #FDECEC;
+        }
+
+        .urgent-badge {
+            display: inline-flex;
+            padding: 0.45rem 0.75rem;
+            border-radius: 999px;
+            background: rgba(229, 115, 115, 0.16);
+            color: #991b1b;
+            font-weight: 800;
+        }
+
+        .doctor-report {
+            margin-top: 1rem;
+        }
+
+        .patient-actions {
+            margin-top: 1rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .patient-actions h2 {
+            margin: 0 0 0.35rem;
+        }
+
+        .patient-actions p {
+            margin: 0;
+            color: #6B7280;
+        }
+
+        .patient-action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .doctor-fields {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+
+        .doctor-fields div {
+            display: grid;
+            gap: 0.25rem;
+            padding: 0.8rem;
+            border-radius: 14px;
+            background: #F4F7F5;
+        }
+
+        .doctor-section {
+            padding-top: 1rem;
+            border-top: 1px solid #E5ECE8;
+        }
+
+        .doctor-notes {
+            display: grid;
+            gap: 0.75rem;
+            padding-top: 1rem;
+            border-top: 1px solid #E5ECE8;
+        }
+
+        .doctor-notes label {
+            font-weight: 800;
+        }
+
+        .doctor-notes textarea {
+            width: 100%;
+            border: 1px solid #DDE7E2;
+            border-radius: 14px;
+            padding: 1rem;
+            font: inherit;
+            resize: vertical;
+        }
+
+        .doctor-actions,
+        .report-actions {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .report-actions {
+            margin-top: 1rem;
+            justify-content: center;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            border-radius: 12px;
+            border: 0;
+            padding: 0.85rem 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: #2E7D72;
+            color: #FFFFFF;
+        }
+
+        .btn-secondary {
+            background: #EAF3EF;
+            color: #2E7D72;
+        }
+
+        @media (max-width: 900px) {
+            .report-grid,
+            .score-card {
+                grid-template-columns: 1fr;
+            }
+
+            .doctor-fields {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .patient-actions {
+                align-items: stretch;
+                flex-direction: column;
+            }
+
+            .patient-action-buttons {
+                justify-content: stretch;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .doctor-fields {
+                grid-template-columns: 1fr;
+            }
+
+            .doctor-actions > *,
+            .report-actions > *,
+            .patient-action-buttons > * {
+                flex: 1 1 100%;
+            }
+        }
+
+        @media print {
+            .topbar,
+            .navbar-notification-shortcut,
+            .report-actions,
+            .doctor-actions {
+                display: none !important;
+            }
+
+            body {
+                background: #FFFFFF;
+            }
+
+            .report-card,
+            .report-header {
+                box-shadow: none;
+                break-inside: avoid;
+            }
+        }
+    </style>
+{% endblock %}

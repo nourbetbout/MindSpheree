@@ -1,0 +1,1396 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Administration Gamification - MindSphere{% endblock %}
+
+{% block body %}
+<div x-data="adminApp({{ isPractitionerMode|default(false) ? 'true' : 'false' }})" x-init="init()" class="dashboard-container">
+    <section class="dashboard-shell dashboard-shell-balanced">
+        <div class="panel">
+            <p class="eyebrow">Administration</p>
+            <h1>Gamification Manager</h1>
+            <p class="muted">{{ isPractitionerMode|default(false) ? 'Assignez des defis et exercices a vos patients.' : 'Gerez les defis, exercices et points des citoyens.' }}</p>
+            <span class="role-pill">{{ isPractitionerMode|default(false) ? 'Praticien' : 'Super Admin' }}</span>
+
+            <div class="status-grid">
+                <div>
+                    <strong>Defis actifs</strong>
+                    <span x-text="stats.totalDefis">0</span>
+                </div>
+                <div>
+                    <strong>Exercices</strong>
+                    <span x-text="stats.totalExercices">0</span>
+                </div>
+                <div>
+                    <strong>Citoyens actifs</strong>
+                    <span x-text="stats.totalPatients">0</span>
+                </div>
+                <div>
+                    <strong>Points totaux</strong>
+                    <span x-text="stats.totalPoints">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-side-stack">
+            <div class="panel compact-panel">
+                <p class="eyebrow">Actions rapides</p>
+                <div class="info-list">
+                    <div class="info-row">
+                        <span>Nouveau defi</span>
+                        <button @click="openDefiModal()" class="btn-primary-small btn-icon" aria-label="Creer un defi" title="Creer un defi">
+                            <span aria-hidden="true">+</span>
+                        </button>
+                    </div>
+                    <div class="info-row">
+                        <span>Nouvel exercice</span>
+                        <button @click="openExerciceModal()" class="btn-primary-small btn-icon" aria-label="Ajouter un exercice" title="Ajouter un exercice">
+                            <span aria-hidden="true">+</span>
+                        </button>
+                    </div>
+                    <div class="info-row" x-show="!isPractitionerMode">
+                        <span>Ajouter des points</span>
+                        <button @click="openPointsModal()" class="btn-primary-small btn-icon" aria-label="Ajouter des points" title="Ajouter des points">
+                            <span aria-hidden="true">+</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-overview">
+        <div class="panel">
+            <div class="section-header">
+                <p class="eyebrow">Apercu de la gamification</p>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Defis</span>
+                    <span class="stat-value" x-text="stats.totalDefis">0</span>
+                    <div class="stat-trend">
+                        <span class="trend-up">Actifs</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Exercices</span>
+                    <span class="stat-value" x-text="stats.totalExercices">0</span>
+                    <div class="stat-trend">
+                        <span class="trend-up">Disponibles</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Points distribues</span>
+                    <span class="stat-value" x-text="stats.totalPoints">0</span>
+                    <div class="stat-trend">
+                        <span class="trend-up">Total</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="stats-overview" x-show="isPractitionerMode" x-cloak>
+        <div class="panel">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Patients suivis</p>
+                    <h2>Choisir un patient</h2>
+                </div>
+            </div>
+            <div class="exercices-grid" x-show="patients.length > 0">
+                <template x-for="patient in patients" :key="patient.id">
+                    <div class="exercice-card">
+                        <div class="exercice-emoji">PT</div>
+                        <h3 class="exercice-nom" x-text="patient.nom"></h3>
+                        <span class="patient-id">Patient #<span x-text="patient.id"></span></span>
+                        <div class="exercice-actions" style="margin-top: 1rem;">
+                            <button @click="openDefiForPatient(patient)" class="btn-primary-small" type="button">Ajouter defi</button>
+                            <button @click="openExerciceForPatient(patient)" class="btn-secondary-small" type="button">Ajouter exercice</button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+            <p class="empty-state" x-show="patients.length === 0">Aucun patient lie a votre compte.</p>
+        </div>
+    </section>
+
+    <div class="admin-tabs">
+        <div class="panel">
+            <div class="section-header">
+                <div class="tab-buttons">
+                    <button @click="activeTab = 'defis'" :class="activeTab === 'defis' ? 'tab-active' : 'tab-inactive'" class="tab-btn">
+                        Defis
+                    </button>
+                    <button @click="activeTab = 'exercices'" :class="activeTab === 'exercices' ? 'tab-active' : 'tab-inactive'" class="tab-btn">
+                        Exercices
+                    </button>
+                    <button x-show="!isPractitionerMode" @click="activeTab = 'points'" :class="activeTab === 'points' ? 'tab-active' : 'tab-inactive'" class="tab-btn">
+                        Points et badges
+                    </button>
+                </div>
+            </div>
+
+            <div x-show="activeTab === 'defis'">
+                <div class="filter-bar">
+                    <input type="number" x-model="filterUserId" placeholder="ID citoyen" class="filter-input">
+                    <button @click="loadDefis()" class="btn-primary-small btn-icon" aria-label="Filtrer" title="Filtrer">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M3 5h18"></path>
+                            <path d="M6 12h12"></path>
+                            <path d="M10 19h4"></path>
+                        </svg>
+                    </button>
+                    <button @click="filterUserId = ''; loadDefis()" class="btn-secondary-small btn-icon" aria-label="Afficher tous" title="Afficher tous">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M4 6h16"></path>
+                            <path d="M4 12h16"></path>
+                            <path d="M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <button @click="openDefiModal()" class="btn-primary-small btn-icon push-right" aria-label="Nouveau defi" title="Nouveau defi">
+                        <span aria-hidden="true">+</span>
+                    </button>
+                </div>
+
+                <div class="defis-list" x-show="defis.length > 0">
+                    <template x-for="defi in defis" :key="defi.id">
+                        <div class="defi-item">
+                            <div class="defi-header">
+                                <div class="defi-id">#<span x-text="defi.id"></span></div>
+                                <div class="defi-patient">Citoyen #<span x-text="defi.userId"></span></div>
+                                <span class="badge-type" x-text="defi.type"></span>
+                            </div>
+                            <div class="defi-description" x-text="defi.description || 'Aucune description'"></div>
+                            <div class="defi-footer">
+                                <span class="defi-status" :class="'status-' + defi.statut" x-text="defi.statut"></span>
+                                <span class="defi-date" x-text="formatDate(defi.date)"></span>
+                                <div class="defi-actions">
+                                    <button @click="editDefi(defi)" class="action-btn edit btn-icon" :aria-label="'Modifier le defi #' + defi.id" title="Modifier">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
+                                        </svg>
+                                    </button>
+                                    <button @click="deleteDefi(defi.id)" class="action-btn delete btn-icon" :aria-label="'Supprimer le defi #' + defi.id" title="Supprimer">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M3 6h18"></path>
+                                            <path d="M8 6V4h8v2"></path>
+                                            <path d="M19 6 18 20H6L5 6"></path>
+                                            <path d="M10 11v5"></path>
+                                            <path d="M14 11v5"></path>
+                                        </svg>
+                                    </button>
+                                    <button @click="changeStatus(defi)" class="action-btn status btn-icon" :aria-label="'Changer le statut du defi #' + defi.id" title="Statut">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M21 12a9 9 0 0 1-9 9"></path>
+                                            <path d="M3 12a9 9 0 0 1 9-9"></path>
+                                            <path d="m16 17-4 4-4-4"></path>
+                                            <path d="m8 7 4-4 4 4"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <p class="empty-state" x-show="defis.length === 0">Aucun defi trouve. <a href="#" @click.prevent="openDefiModal()">Creez votre premier defi</a></p>
+            </div>
+
+            <div x-show="activeTab === 'exercices'">
+                <div class="filter-bar">
+                    <button @click="openExerciceModal()" class="btn-primary-small btn-icon push-right" aria-label="Nouvel exercice" title="Nouvel exercice">
+                        <span aria-hidden="true">+</span>
+                    </button>
+                </div>
+
+                <div class="exercices-grid" x-show="exercices.length > 0">
+                    <template x-for="ex in exercices" :key="ex.id">
+                        <div class="exercice-card">
+                            <div class="exercice-emoji" x-text="getTypeLabel(ex.type)"></div>
+                            <h3 class="exercice-nom" x-text="ex.nom"></h3>
+                            <span class="badge-type" x-text="ex.type"></span>
+                            <div class="exercice-duree"><span x-text="ex.duree"></span> min</div>
+                            <div class="exercice-instructions" x-text="ex.instructions?.substring(0, 60) || 'Aucune instruction'"></div>
+                            <div class="exercice-footer">
+                                <span class="patient-id">Citoyen #<span x-text="ex.userId"></span></span>
+                                <div class="exercice-actions">
+                                    <button @click="editExercice(ex)" class="action-btn edit btn-icon" :aria-label="'Modifier l exercice #' + ex.id" title="Modifier">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
+                                        </svg>
+                                    </button>
+                                    <button @click="deleteExercice(ex.id)" class="action-btn delete btn-icon" :aria-label="'Supprimer l exercice #' + ex.id" title="Supprimer">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M3 6h18"></path>
+                                            <path d="M8 6V4h8v2"></path>
+                                            <path d="M19 6 18 20H6L5 6"></path>
+                                            <path d="M10 11v5"></path>
+                                            <path d="M14 11v5"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <p class="empty-state" x-show="exercices.length === 0">Aucun exercice trouve. <a href="#" @click.prevent="openExerciceModal()">Creez votre premier exercice</a></p>
+            </div>
+
+            <div x-show="activeTab === 'points'">
+                <div class="filter-bar">
+                    <button @click="openPointsModal()" class="btn-primary-small btn-icon push-right" aria-label="Ajouter des points" title="Ajouter des points">
+                        <span aria-hidden="true">+</span>
+                    </button>
+                </div>
+
+                <div class="points-list" x-show="points.length > 0">
+                    <template x-for="point in points" :key="point.id">
+                        <div class="point-item">
+                            <div class="point-header">
+                                <div class="point-id">#<span x-text="point.id"></span></div>
+                                <div class="point-patient">Citoyen #<span x-text="point.userId"></span></div>
+                                <span class="point-value"><span x-text="point.pointsTotaux"></span> pts</span>
+                            </div>
+                            <div class="point-badges">
+                                <template x-for="b in point.badges || []">
+                                    <span class="badge-emoji" :title="b.name" x-text="b.emoji"></span>
+                                </template>
+                            </div>
+                            <div class="point-footer">
+                                <span class="point-level">Niveau <span x-text="Math.floor((point.pointsTotaux || 0) / 500) + 1"></span></span>
+                                <div class="point-actions">
+                                    <button @click="editPoints(point)" class="action-btn edit btn-icon" :aria-label="'Modifier les points #' + point.id" title="Modifier">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
+                                        </svg>
+                                    </button>
+                                    <button @click="deletePoints(point.id)" class="action-btn delete btn-icon" :aria-label="'Supprimer les points #' + point.id" title="Supprimer">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M3 6h18"></path>
+                                            <path d="M8 6V4h8v2"></path>
+                                            <path d="M19 6 18 20H6L5 6"></path>
+                                            <path d="M10 11v5"></path>
+                                            <path d="M14 11v5"></path>
+                                        </svg>
+                                    </button>
+                                    <button @click="resetPoints(point)" class="action-btn reset btn-icon" :aria-label="'Reinitialiser les points #' + point.id" title="Reinitialiser">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+                                            <path d="M3 4v6h6"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                <p class="empty-state" x-show="points.length === 0">Aucun point trouve. <a href="#" @click.prevent="openPointsModal()">Ajoutez des points</a></p>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="defiModalOpen" class="modal-overlay" @click.self="defiModalOpen = false" x-cloak>
+        <div class="modal-container">
+            <h3 class="modal-title" x-text="editingDefi ? 'Modifier le defi' : 'Nouveau defi'"></h3>
+            <form @submit.prevent="saveDefi">
+                <div class="modal-fields">
+                    <div class="field-group">
+                        <label>Patient *</label>
+                        <template x-if="isPractitionerMode">
+                            <select x-model.number="defiForm.userId" required>
+                                <option value="">Choisir un patient</option>
+                                <template x-for="patient in patients" :key="patient.id">
+                                    <option :value="patient.id" x-text="patient.nom + ' #' + patient.id"></option>
+                                </template>
+                            </select>
+                        </template>
+                        <template x-if="!isPractitionerMode">
+                            <input type="number" x-model.number="defiForm.userId" required>
+                        </template>
+                    </div>
+                    <div class="field-group">
+                        <label>Type *</label>
+                        <select x-model="defiForm.type">
+                            <option value="Respiration">Respiration</option>
+                            <option value="Meditation">Meditation</option>
+                            <option value="Yoga">Yoga</option>
+                            <option value="Gratitude">Gratitude</option>
+                            <option value="Sommeil">Sommeil</option>
+                            <option value="Etirements">Etirements</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>Description</label>
+                        <textarea x-model="defiForm.description" rows="3"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label>Statut</label>
+                        <select x-model="defiForm.statut">
+                            <option value="A_FAIRE">A faire</option>
+                            <option value="EN_COURS">En cours</option>
+                            <option value="TERMINE">Termine</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" @click="defiModalOpen = false" class="btn-secondary btn-icon" aria-label="Annuler" title="Annuler">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M18 6 6 18"></path>
+                            <path d="m6 6 12 12"></path>
+                        </svg>
+                    </button>
+                    <button type="submit" :disabled="saving" class="btn-primary btn-icon" aria-label="Enregistrer" title="Enregistrer">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M20 6 9 17l-5-5"></path>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="exerciceModalOpen" class="modal-overlay" @click.self="exerciceModalOpen = false" x-cloak>
+        <div class="modal-container">
+            <h3 class="modal-title" x-text="editingExercice ? 'Modifier l\\'exercice' : 'Nouvel exercice'"></h3>
+            <form @submit.prevent="saveExercice">
+                <div class="modal-fields">
+                    <div class="field-group">
+                        <label>Patient *</label>
+                        <template x-if="isPractitionerMode">
+                            <select x-model.number="exerciceForm.userId" required>
+                                <option value="">Choisir un patient</option>
+                                <template x-for="patient in patients" :key="patient.id">
+                                    <option :value="patient.id" x-text="patient.nom + ' #' + patient.id"></option>
+                                </template>
+                            </select>
+                        </template>
+                        <template x-if="!isPractitionerMode">
+                            <input type="number" x-model.number="exerciceForm.userId" required>
+                        </template>
+                    </div>
+                    <div class="field-group">
+                        <label>Nom *</label>
+                        <input type="text" x-model="exerciceForm.nom" required>
+                    </div>
+                    <div class="field-group">
+                        <label>Type *</label>
+                        <select x-model="exerciceForm.type">
+                            <option value="Respiration">Respiration</option>
+                            <option value="Meditation">Meditation</option>
+                            <option value="Yoga">Yoga</option>
+                            <option value="Etirements">Etirements</option>
+                        </select>
+                    </div>
+                    <div class="field-group">
+                        <label>Duree (minutes) *</label>
+                        <input type="number" x-model.number="exerciceForm.duree" required min="1">
+                    </div>
+                    <div class="field-group">
+                        <label>Instructions</label>
+                        <textarea x-model="exerciceForm.instructions" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" @click="exerciceModalOpen = false" class="btn-secondary btn-icon" aria-label="Annuler" title="Annuler">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M18 6 6 18"></path>
+                            <path d="m6 6 12 12"></path>
+                        </svg>
+                    </button>
+                    <button type="submit" :disabled="saving" class="btn-primary btn-icon" aria-label="Enregistrer" title="Enregistrer">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M20 6 9 17l-5-5"></path>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="pointsModalOpen" class="modal-overlay" @click.self="pointsModalOpen = false" x-cloak>
+        <div class="modal-container">
+            <h3 class="modal-title" x-text="editingPoints ? 'Modifier les points' : 'Ajouter des points'"></h3>
+            <form @submit.prevent="savePoints">
+                <div class="modal-fields">
+                    <div class="field-group">
+                        <label>ID citoyen *</label>
+                        <input type="number" x-model.number="pointsForm.userId" required :disabled="editingPoints">
+                    </div>
+                    <div class="field-group">
+                        <label>Points totaux</label>
+                        <input type="number" x-model.number="pointsForm.pointsTotaux">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" @click="pointsModalOpen = false" class="btn-secondary btn-icon" aria-label="Annuler" title="Annuler">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M18 6 6 18"></path>
+                            <path d="m6 6 12 12"></path>
+                        </svg>
+                    </button>
+                    <button type="submit" :disabled="saving" class="btn-primary btn-icon" aria-label="Enregistrer" title="Enregistrer">
+                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                            <path d="M20 6 9 17l-5-5"></path>
+                        </svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div x-show="toast.show" x-transition class="toast-notification" :class="toast.type === 'error' ? 'toast-error' : 'toast-success'">
+        <span x-text="toast.message"></span>
+    </div>
+</div>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .dashboard-shell {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 16px 38px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        .compact-panel {
+            height: fit-content;
+        }
+
+        .eyebrow {
+            color: #7c3aed;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            margin-bottom: 0.25rem;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin: 0.5rem 0;
+            color: #0f172a;
+        }
+
+        .muted {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        .role-pill {
+            display: inline-block;
+            background: #ede9fe;
+            color: #6d28d9;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            margin-top: 0.75rem;
+            font-weight: 700;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1rem;
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .status-grid div {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            font-size: 0.92rem;
+            color: #334155;
+        }
+
+        .info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.55rem 0;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+        }
+
+        .stats-overview {
+            margin: 2rem 0;
+        }
+
+        .section-header {
+            margin-bottom: 1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%);
+            border-radius: 16px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid #e2e8f0;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+        }
+
+        .stat-label {
+            display: block;
+            color: #64748b;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .stat-trend {
+            margin-top: 0.55rem;
+            font-size: 0.85rem;
+        }
+
+        .trend-up {
+            color: #16a34a;
+            font-weight: 700;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            border: 0;
+            border-radius: 999px;
+            padding: 0.8rem 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-active {
+            background: #7c3aed;
+            color: white;
+        }
+
+        .tab-inactive {
+            background: #f5f3ff;
+            color: #6d28d9;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 1.25rem;
+        }
+
+        .filter-input {
+            min-width: 180px;
+            padding: 0.75rem 0.9rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            outline: none;
+        }
+
+        .btn-primary-small,
+        .btn-secondary-small {
+            border: 0;
+            border-radius: 12px;
+            padding: 0.7rem 1rem;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .btn-primary-small {
+            background: #22c55e;
+            color: white;
+        }
+
+        .btn-secondary-small {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .defis-list,
+        .points-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+
+        .defi-item,
+        .point-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 1rem;
+            border-radius: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .defi-item:hover,
+        .point-item:hover {
+            transform: translateX(4px);
+            background: #f1f5f9;
+        }
+
+        .defi-header,
+        .point-header {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .defi-id,
+        .point-id {
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        .defi-patient,
+        .point-patient {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #6d28d9;
+        }
+
+        .badge-type {
+            padding: 0.3rem 0.75rem;
+            background: #dcfce7;
+            color: #166534;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
+        .defi-description {
+            color: #475569;
+            margin: 0.5rem 0;
+        }
+
+        .defi-footer,
+        .point-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.65rem;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .defi-status {
+            padding: 0.3rem 0.55rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .status-A_FAIRE {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .status-EN_COURS {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .status-TERMINE {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .defi-date,
+        .patient-id,
+        .point-level {
+            font-size: 0.78rem;
+            color: #64748b;
+        }
+
+        .defi-actions,
+        .exercice-actions,
+        .point-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: transparent;
+            border: 1px solid #dbeafe;
+            color: #1d4ed8;
+            font-size: 0.84rem;
+            cursor: pointer;
+            padding: 0.45rem 0.7rem;
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .delete {
+            border-color: #fecaca;
+            color: #dc2626;
+        }
+
+        .status,
+        .reset {
+            border-color: #fde68a;
+            color: #b45309;
+        }
+
+        .exercices-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .exercice-card {
+            padding: 1rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .exercice-card:hover {
+            transform: translateY(-3px);
+            background: #f1f5f9;
+        }
+
+        .exercice-emoji {
+            font-size: 0.88rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: #64748b;
+            margin-bottom: 0.75rem;
+        }
+
+        .exercice-nom {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0.5rem 0;
+        }
+
+        .exercice-duree,
+        .exercice-instructions {
+            font-size: 0.85rem;
+            color: #475569;
+            margin: 0.45rem 0;
+        }
+
+        .exercice-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.65rem;
+            gap: 0.75rem;
+        }
+
+        .point-value {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #d97706;
+        }
+
+        .point-badges {
+            margin: 0.6rem 0;
+        }
+
+        .badge-emoji {
+            font-size: 1.35rem;
+            margin-right: 0.3rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #64748b;
+        }
+
+        .empty-state a {
+            color: #22c55e;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 1rem;
+        }
+
+        .modal-container {
+            background: white;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 520px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 1.5rem;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            color: #0f172a;
+        }
+
+        .modal-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .field-group label {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #475569;
+        }
+
+        .field-group input,
+        .field-group select,
+        .field-group textarea {
+            padding: 0.8rem 0.9rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            font-size: 0.92rem;
+        }
+
+        .field-group textarea {
+            resize: vertical;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            border: 0;
+            padding: 0.85rem 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            flex: 1;
+            font-weight: 700;
+        }
+
+        .btn-primary {
+            background: #22c55e;
+            color: white;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            flex: 0 0 42px;
+            padding: 0;
+            border-radius: 999px;
+            line-height: 1;
+        }
+
+        .btn-icon span {
+            font-size: 1.55rem;
+            line-height: 1;
+        }
+
+        .btn-icon svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .push-right {
+            margin-left: auto;
+        }
+
+        .toast-notification {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            padding: 0.9rem 1.3rem;
+            border-radius: 12px;
+            color: white;
+            font-size: 0.9rem;
+            z-index: 1100;
+            animation: slideIn 0.3s ease-out;
+            box-shadow: 0 14px 28px rgba(15, 23, 42, 0.18);
+        }
+
+        .toast-success {
+            background: #16a34a;
+        }
+
+        .toast-error {
+            background: #dc2626;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        [x-cloak] {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-container {
+                padding: 1rem;
+            }
+
+            .dashboard-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script>
+        function adminApp(isPractitionerMode = false) {
+            return {
+                isPractitionerMode,
+                activeTab: 'defis',
+                filterUserId: '',
+                saving: false,
+                toast: { show: false, message: '', type: 'success' },
+                stats: { totalDefis: 0, totalExercices: 0, totalPatients: 0, totalPoints: 0 },
+                defis: [],
+                exercices: [],
+                points: [],
+                patients: [],
+                defiModalOpen: false,
+                exerciceModalOpen: false,
+                pointsModalOpen: false,
+                editingDefi: null,
+                editingExercice: null,
+                editingPoints: null,
+                defiForm: { userId: '', type: 'Respiration', description: '', statut: 'A_FAIRE' },
+                exerciceForm: { userId: '', nom: '', type: 'Respiration', duree: '', instructions: '' },
+                pointsForm: { userId: '', pointsTotaux: 0 },
+
+                showToast(message, type = 'success') {
+                    this.toast = { show: true, message, type };
+                    setTimeout(() => {
+                        this.toast.show = false;
+                    }, 3500);
+                },
+
+                async apiFetch(url, options = {}) {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        const error = await response.json().catch(() => ({ error: 'Erreur serveur' }));
+                        throw new Error(error.error || `Erreur ${response.status}`);
+                    }
+
+                    return response.json();
+                },
+
+                async init() {
+                    await Promise.all([
+                        this.loadStats(),
+                        this.loadPatients(),
+                        this.loadDefis(),
+                        this.loadExercices(),
+                        this.isPractitionerMode ? Promise.resolve() : this.loadPoints()
+                    ]);
+                },
+
+                async loadPatients() {
+                    if (!this.isPractitionerMode) {
+                        return;
+                    }
+
+                    this.patients = await this.apiFetch('/api/gamification/patients');
+                },
+
+                async loadStats() {
+                    try {
+                        this.stats = await this.apiFetch('/api/gamification/stats');
+                    } catch (error) {
+                        console.error(error);
+                    }
+                },
+
+                async loadDefis() {
+                    try {
+                        const url = '/api/gamification/defis' + (this.filterUserId ? '?userId=' + this.filterUserId : '');
+                        this.defis = await this.apiFetch(url);
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                async loadExercices() {
+                    try {
+                        this.exercices = await this.apiFetch('/api/gamification/exercices');
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                async loadPoints() {
+                    if (this.isPractitionerMode) {
+                        this.points = [];
+                        return;
+                    }
+
+                    try {
+                        this.points = await this.apiFetch('/api/gamification/points');
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                openDefiModal(defi = null) {
+                    this.editingDefi = defi;
+                    this.defiForm = defi
+                        ? {
+                            userId: defi.userId,
+                            type: defi.type,
+                            description: defi.description || '',
+                            statut: defi.statut
+                        }
+                        : { userId: '', type: 'Respiration', description: '', statut: 'A_FAIRE' };
+                    this.defiModalOpen = true;
+                },
+
+                openDefiForPatient(patient) {
+                    this.editingDefi = null;
+                    this.defiForm = {
+                        userId: patient.id,
+                        type: 'Respiration',
+                        description: '',
+                        statut: 'A_FAIRE'
+                    };
+                    this.defiModalOpen = true;
+                },
+
+                async saveDefi() {
+                    this.saving = true;
+
+                    try {
+                        const url = this.editingDefi ? `/api/gamification/defis/${this.editingDefi.id}` : '/api/gamification/defis';
+                        await this.apiFetch(url, {
+                            method: this.editingDefi ? 'PUT' : 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                ...this.defiForm,
+                                userId: Number(this.defiForm.userId)
+                            })
+                        });
+                        this.defiModalOpen = false;
+                        this.showToast(this.editingDefi ? 'Defi modifie.' : 'Defi cree.');
+                        await this.loadDefis();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast('Erreur : ' + error.message, 'error');
+                    } finally {
+                        this.saving = false;
+                    }
+                },
+
+                async deleteDefi(id) {
+                    if (!confirm('Supprimer ce defi ?')) {
+                        return;
+                    }
+
+                    try {
+                        await this.apiFetch(`/api/gamification/defis/${id}`, { method: 'DELETE' });
+                        this.showToast('Defi supprime.');
+                        await this.loadDefis();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                editDefi(defi) {
+                    this.openDefiModal(defi);
+                },
+
+                async changeStatus(defi) {
+                    const newStatus = prompt('Nouveau statut (A_FAIRE, EN_COURS, TERMINE) :', defi.statut);
+                    if (!newStatus || !['A_FAIRE', 'EN_COURS', 'TERMINE'].includes(newStatus)) {
+                        return;
+                    }
+
+                    try {
+                        await this.apiFetch(`/api/gamification/defis/${defi.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ statut: newStatus })
+                        });
+                        this.showToast('Statut mis a jour.');
+                        await this.loadDefis();
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                openExerciceModal(exercice = null) {
+                    this.editingExercice = exercice;
+                    this.exerciceForm = exercice
+                        ? {
+                            userId: exercice.userId,
+                            nom: exercice.nom,
+                            type: exercice.type,
+                            duree: exercice.duree,
+                            instructions: exercice.instructions || ''
+                        }
+                        : { userId: '', nom: '', type: 'Respiration', duree: '', instructions: '' };
+                    this.exerciceModalOpen = true;
+                },
+
+                openExerciceForPatient(patient) {
+                    this.editingExercice = null;
+                    this.exerciceForm = {
+                        userId: patient.id,
+                        nom: '',
+                        type: 'Respiration',
+                        duree: '',
+                        instructions: ''
+                    };
+                    this.exerciceModalOpen = true;
+                },
+
+                async saveExercice() {
+                    this.saving = true;
+
+                    try {
+                        const url = this.editingExercice ? `/api/gamification/exercices/${this.editingExercice.id}` : '/api/gamification/exercices';
+                        await this.apiFetch(url, {
+                            method: this.editingExercice ? 'PUT' : 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                ...this.exerciceForm,
+                                userId: Number(this.exerciceForm.userId),
+                                duree: Number(this.exerciceForm.duree)
+                            })
+                        });
+                        this.exerciceModalOpen = false;
+                        this.showToast(this.editingExercice ? 'Exercice modifie.' : 'Exercice cree.');
+                        await this.loadExercices();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast('Erreur : ' + error.message, 'error');
+                    } finally {
+                        this.saving = false;
+                    }
+                },
+
+                async deleteExercice(id) {
+                    if (!confirm('Supprimer cet exercice ?')) {
+                        return;
+                    }
+
+                    try {
+                        await this.apiFetch(`/api/gamification/exercices/${id}`, { method: 'DELETE' });
+                        this.showToast('Exercice supprime.');
+                        await this.loadExercices();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                editExercice(exercice) {
+                    this.openExerciceModal(exercice);
+                },
+
+                getTypeLabel(type) {
+                    const labels = {
+                        Respiration: 'RESP',
+                        Meditation: 'MEDIT',
+                        Yoga: 'YOGA',
+                        Etirements: 'MOVE',
+                        Gratitude: 'GRAT',
+                        Sommeil: 'SLEEP'
+                    };
+
+                    return labels[type] || 'GAME';
+                },
+
+                openPointsModal(point = null) {
+                    this.editingPoints = point;
+                    this.pointsForm = point
+                        ? { userId: point.userId, pointsTotaux: point.pointsTotaux }
+                        : { userId: '', pointsTotaux: 0 };
+                    this.pointsModalOpen = true;
+                },
+
+                async savePoints() {
+                    this.saving = true;
+
+                    try {
+                        if (this.editingPoints) {
+                            await this.apiFetch(`/api/gamification/points/${this.editingPoints.id}`, {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ pointsTotaux: Number(this.pointsForm.pointsTotaux) })
+                            });
+                        } else {
+                            await this.apiFetch('/api/gamification/points', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    userId: Number(this.pointsForm.userId),
+                                    pointsTotaux: Number(this.pointsForm.pointsTotaux)
+                                })
+                            });
+                        }
+
+                        this.pointsModalOpen = false;
+                        this.showToast('Points enregistres.');
+                        await this.loadPoints();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast('Erreur : ' + error.message, 'error');
+                    } finally {
+                        this.saving = false;
+                    }
+                },
+
+                async deletePoints(id) {
+                    if (!confirm('Supprimer ces points ?')) {
+                        return;
+                    }
+
+                    try {
+                        await this.apiFetch(`/api/gamification/points/${id}`, { method: 'DELETE' });
+                        this.showToast('Points supprimes.');
+                        await this.loadPoints();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                editPoints(point) {
+                    this.openPointsModal(point);
+                },
+
+                async resetPoints(point) {
+                    if (!confirm(`Reinitialiser les points du citoyen #${point.userId} a 0 ?`)) {
+                        return;
+                    }
+
+                    try {
+                        await this.apiFetch(`/api/gamification/points/${point.id}`, {
+                            method: 'PUT',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ pointsTotaux: 0 })
+                        });
+                        this.showToast('Points reinitialises.');
+                        await this.loadPoints();
+                        await this.loadStats();
+                    } catch (error) {
+                        this.showToast(error.message, 'error');
+                    }
+                },
+
+                formatDate(dateValue) {
+                    if (!dateValue) {
+                        return '';
+                    }
+
+                    const value = typeof dateValue === 'object' && dateValue.date ? dateValue.date : dateValue;
+                    const date = new Date(value);
+                    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('fr-FR');
+                }
+            };
+        }
+    </script>
+{% endblock %}

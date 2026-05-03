@@ -1,0 +1,230 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des quiz IA{% endblock %}
+
+{% block body %}
+<section class="quiz-shell">
+    <div class="panel hero-panel">
+        <div>
+            <p class="eyebrow">Praticien</p>
+            <h1>Gestion des quiz IA</h1>
+            <p class="muted">Ajoutez, modifiez ou desactivez les quiz de pre-consultation disponibles pour les citoyens.</p>
+        </div>
+        <a href="{{ path('app_ai_quiz_new') }}" class="btn-primary btn-icon" aria-label="Nouveau quiz" title="Nouveau quiz">
+            <span aria-hidden="true">+</span>
+        </a>
+    </div>
+
+    <div class="panel">
+        {% if quizzes|length > 0 %}
+            <div class="quiz-filter-bar">
+                <label for="quiz-admin-filter">Filtrer les quiz</label>
+                <input id="quiz-admin-filter" type="search" placeholder="Titre, cle, profil..." data-quiz-admin-filter>
+            </div>
+
+            <div class="quiz-list">
+                {% for quiz in quizzes %}
+                    <article class="quiz-card" data-quiz-card data-quiz-search="{{ (quiz.label ~ ' ' ~ quiz.key ~ ' ' ~ quiz.description ~ ' ' ~ quiz.scoring_profile)|lower }}">
+                        <div class="quiz-head">
+                            <div>
+                                <h2>{{ quiz.label }}</h2>
+                                <p class="muted">{{ quiz.description ?: 'Sans description.' }}</p>
+                            </div>
+                            <span class="status-badge {{ quiz.active ? 'active' : 'inactive' }}">
+                                {{ quiz.active ? 'Actif' : 'Inactif' }}
+                            </span>
+                        </div>
+
+                        <div class="quiz-meta">
+                            <span>Cle: {{ quiz.key }}</span>
+                            <span>Profil: {{ quiz.scoring_profile }}</span>
+                            <span>{{ quiz.questions|length }} question(s)</span>
+                        </div>
+
+                        <div class="quiz-actions">
+                            <a href="{{ path('app_ai_quiz_edit', {'id': quiz.id}) }}" class="btn-secondary btn-icon" aria-label="Modifier {{ quiz.label }}" title="Modifier">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                    <path d="M12 20h9"></path>
+                                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
+                                </svg>
+                            </a>
+                            <form method="post" action="{{ path('app_ai_quiz_delete', {'id': quiz.id}) }}" onsubmit="return confirm('Supprimer ce quiz IA ?');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete_ai_quiz_' ~ quiz.id) }}">
+                                <button type="submit" class="btn-danger btn-icon btn-icon-danger" aria-label="Supprimer {{ quiz.label }}" title="Supprimer">
+                                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                        <path d="M3 6h18"></path>
+                                        <path d="M8 6V4h8v2"></path>
+                                        <path d="M19 6 18 20H6L5 6"></path>
+                                        <path d="M10 11v5"></path>
+                                        <path d="M14 11v5"></path>
+                                    </svg>
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucun quiz IA disponible pour le moment.</p>
+                <a href="{{ path('app_ai_quiz_new') }}" class="btn-primary btn-icon" aria-label="Creer le premier quiz" title="Creer le premier quiz">
+                    <span aria-hidden="true">+</span>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .quiz-shell {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem 1rem 3rem;
+            display: grid;
+            gap: 1.5rem;
+        }
+        .panel {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 22px;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+            padding: 1.5rem;
+        }
+        .hero-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+        .eyebrow {
+            margin: 0 0 0.5rem;
+            color: #7c3aed;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        h1, h2 { margin: 0; color: #0f172a; }
+        .muted { color: #64748b; }
+        .quiz-list {
+            display: grid;
+            gap: 1rem;
+        }
+        .quiz-filter-bar {
+            display: grid;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        .quiz-filter-bar label {
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .quiz-filter-bar input {
+            width: 100%;
+            padding: 0.85rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            font: inherit;
+            background: #fff;
+        }
+        .quiz-card {
+            padding: 1.25rem;
+            border-radius: 18px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+        .quiz-head, .quiz-actions, .quiz-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .quiz-meta {
+            margin-top: 1rem;
+            color: #475569;
+            font-size: 0.95rem;
+        }
+        .quiz-actions {
+            margin-top: 1rem;
+        }
+        .status-badge {
+            display: inline-flex;
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.8rem;
+        }
+        .status-badge.active { background: #dcfce7; color: #166534; }
+        .status-badge.inactive { background: #e2e8f0; color: #475569; }
+        .btn-primary, .btn-secondary, .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.8rem 1.2rem;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primary { background: #16a34a; color: #fff; }
+        .btn-secondary { background: #e2e8f0; color: #0f172a; }
+        .btn-danger { background: #b91c1c; color: #fff; }
+        .btn-icon {
+            display: inline-grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            border-radius: 999px;
+            line-height: 1;
+        }
+        .btn-icon span {
+            font-size: 1.55rem;
+            line-height: 1;
+        }
+        .btn-icon svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .empty-state { text-align: center; padding: 2rem 1rem; }
+        @media (max-width: 720px) {
+            .hero-panel { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        (() => {
+            const initQuizFilter = () => {
+                const filter = document.querySelector('[data-quiz-admin-filter]');
+                const cards = Array.from(document.querySelectorAll('[data-quiz-card]'));
+                if (!filter || filter.dataset.initialized === '1') {
+                    return;
+                }
+
+                filter.dataset.initialized = '1';
+                filter.addEventListener('input', () => {
+                    const query = filter.value.trim().toLowerCase();
+                    cards.forEach((card) => {
+                        card.hidden = query !== '' && !card.dataset.quizSearch.includes(query);
+                    });
+                });
+            };
+
+            document.addEventListener('DOMContentLoaded', initQuizFilter);
+            document.addEventListener('turbo:load', initQuizFilter);
+        })();
+    </script>
+{% endblock %}

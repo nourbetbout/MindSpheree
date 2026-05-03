@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mes rendez-vous{% endblock %}
+{% block body %}
+<section class="consult-shell">
+    <div class="panel hero">
+        <div>
+            <p class="eyebrow">Consultation</p>
+            <h1>Mes rendez-vous</h1>
+            <p class="muted">Planifiez et suivez vos prochains echanges avec un praticien.</p>
+        </div>
+        <a href="{{ path('app_consultation_rendezvous_new') }}" class="btn-primary">Prendre rendez-vous</a>
+    </div>
+    <div class="grid two">
+        <div class="panel">
+            <h2>A venir</h2>
+            {% if upcoming|length > 0 %}
+                <div class="list">
+                    {% for item in upcoming %}
+                        <article class="card">
+                            <strong>{{ item.medecin ? item.medecin.nom : 'Praticien' }}</strong>
+                            <span>{{ item.date|date('d/m/Y H:i') }}</span>
+                            <span class="badge">{{ item.statut }}</span>
+                            <span class="badge badge-soft">{{ item.type == 'online' ? 'En ligne' : 'Presentiel' }}</span>
+                            <p>{{ item.motif ?: 'Sans motif.' }}</p>
+                            {% if item.statut == 'CONFIRME' and item.type == 'online' %}
+                                <a href="{{ path('app_consultation_rendezvous_video', {'id': item.id}) }}" class="btn-primary">Rejoindre la consultation video</a>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">Aucun rendez-vous a venir.</p>
+            {% endif %}
+        </div>
+        <div class="panel">
+            <h2>Tous mes rendez-vous</h2>
+            {% if pagination|length > 0 %}
+                <div class="list">
+                    {% for item in pagination %}
+                        <article class="card">
+                            <div class="row">
+                                <div>
+                                    <strong>{{ item.medecin ? item.medecin.nom : 'Praticien' }}</strong>
+                                    <div class="muted">{{ item.date|date('d/m/Y H:i') }}</div>
+                                </div>
+                                <div class="meta-inline">
+                                    <span class="badge">{{ item.statut }}</span>
+                                    <span class="badge badge-soft">{{ item.type == 'online' ? 'En ligne' : 'Presentiel' }}</span>
+                                </div>
+                            </div>
+                            <p>{{ item.motif ?: 'Sans motif.' }}</p>
+                            {% if item.statut == 'CONFIRME' and item.type == 'online' %}
+                                <a href="{{ path('app_consultation_rendezvous_video', {'id': item.id}) }}" class="btn-primary">Rejoindre la consultation video</a>
+                            {% endif %}
+                            {% if item.statut != 'ANNULE' %}
+                                <form method="post" action="{{ path('app_consultation_rendezvous_cancel', {'id': item.id}) }}" onsubmit="return confirm('Annuler ce rendez-vous ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('cancel_rendezvous_' ~ item.id) }}">
+                                    <button class="btn-danger" type="submit">Annuler</button>
+                                </form>
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+                <div class="pager">{{ knp_pagination_render(pagination) }}</div>
+            {% else %}
+                <p class="muted">Aucune demande de rendez-vous pour le moment.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

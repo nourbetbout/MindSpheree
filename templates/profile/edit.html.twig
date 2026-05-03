@@ -1,0 +1,269 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Profil{% endblock %}
+
+{% block body %}
+    <section class="dashboard-shell dashboard-shell-balanced">
+        <div class="panel">
+            <p class="eyebrow">Profil</p>
+            <h1>Mettre a jour mes informations</h1>
+
+            {{ form_start(profileForm, { attr: { class: 'stack-lg' } }) }}
+                <div class="form-grid">
+                    {{ form_row(profileForm.nom) }}
+                    {{ form_row(profileForm.email) }}
+                    {{ form_row(profileForm.telephone) }}
+                    {{ form_row(profileForm.adresse) }}
+                    {{ form_row(profileForm.photoFile) }}
+                    {% if profileForm.specialization is defined %}
+                        {{ form_row(profileForm.specialization) }}
+                        {{ form_row(profileForm.licenseNumber) }}
+                        {{ form_row(profileForm.verificationDocumentFile) }}
+                    {% endif %}
+                </div>
+                {{ form_row(profileForm.consent) }}
+                <button class="btn-primary" type="submit">Enregistrer</button>
+            {{ form_end(profileForm) }}
+        </div>
+
+        <div class="dashboard-side-stack">
+            <div class="panel compact-panel">
+                <p class="eyebrow">Connexion faciale</p>
+                <h2>Visage</h2>
+                {% set faceDescriptor = user.faceDescriptor ?? null %}
+                {% set faceModel = faceDescriptor.model|default(null) %}
+                {% set faceReady = user.faceAuthEnabled and faceModel == 'face-api' %}
+                {% set faceNeedsUpdate = user.faceAuthEnabled and not faceReady %}
+                <div
+                    class="face-auth-box"
+                    data-face-auth
+                    data-face-mode="enroll"
+                    data-face-advanced="1"
+                    data-face-enrolled="{{ faceReady ? '1' : '0' }}"
+                    data-face-endpoint="{{ path('app_face_auth_enroll') }}"
+                    data-face-delete-endpoint="{{ path('app_face_auth_delete') }}"
+                    data-face-token-endpoint="{{ path('app_face_auth_csrf', { purpose: 'enroll' }) }}"
+                    data-face-delete-token-endpoint="{{ path('app_face_auth_csrf', { purpose: 'delete' }) }}"
+                    data-face-csrf-token="{{ csrf_token('face_enroll_' ~ user.id) }}"
+                    data-face-delete-csrf-token="{{ csrf_token('face_delete_' ~ user.id) }}"
+                >
+                    <p class="muted">
+                        {% if faceReady %}
+                            La connexion faciale est activee.
+                        {% elseif faceNeedsUpdate %}
+                            Ancien enregistrement detecte. Reenregistrez votre visage pour activer la verification securisee.
+                        {% else %}
+                            Optionnel : enregistrez votre visage pour vous connecter sans mot de passe.
+                        {% endif %}
+                    </p>
+                    <div class="face-camera">
+                        <video data-face-video playsinline muted autoplay></video>
+                        <canvas data-face-canvas></canvas>
+                    </div>
+                    <div class="face-actions">
+                        <button type="button" class="btn-primary" data-face-primary>{{ faceReady ? 'Remplacer mon visage' : (faceNeedsUpdate ? 'Reenregistrer mon visage' : 'Enregistrer mon visage') }}</button>
+                        <button type="button" class="btn-secondary" data-face-stop>Arreter</button>
+                        {% if user.faceAuthEnabled %}
+                            <button type="button" class="btn-secondary" data-face-delete>Desactiver</button>
+                        {% endif %}
+                    </div>
+                    <p class="muted face-note">MindSphere stocke uniquement un descriptor numerique, jamais la photo brute.</p>
+                    <div class="face-status" data-face-status role="alert" aria-live="assertive">
+                        {% if user.faceRegisteredAt %}
+                            Dernier enregistrement : {{ user.faceRegisteredAt|date('d/m/Y H:i') }}.
+                        {% else %}
+                            Aucun visage enregistre.
+                        {% endif %}
+                    </div>
+                    <div class="face-loader" data-face-loader hidden>
+                        <span class="face-spinner" aria-hidden="true"></span>
+                        <span>Enregistrement facial en cours...</span>
+                    </div>
+                    <div class="face-progress" data-face-progress hidden>
+                        <div class="face-progress-track">
+                            <span data-face-progress-bar role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
+                        </div>
+                        <small data-face-progress-text>Preparation</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel compact-panel">
+                <p class="eyebrow">Etat du compte</p>
+                <div class="status-grid single-column-grid">
+                    <div>
+                        <strong>Role</strong>
+                        <span>{{ user.role ? user.role.name : 'Aucun' }}</span>
+                    </div>
+                    <div>
+                        <strong>Actif</strong>
+                        <span>{{ user.accountActive ? 'Oui' : 'Non' }}</span>
+                    </div>
+                    <div>
+                        <strong>Verifie</strong>
+                        <span>{{ user.verified ? 'Oui' : 'Non' }}</span>
+                    </div>
+                    <div>
+                        <strong>Derniere connexion</strong>
+                        <span>{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : 'Jamais' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel compact-panel">
+                <p class="eyebrow">Resume</p>
+                <div class="profile-photo-card">
+                    {% if user.photoUrl %}
+                        <img class="profile-photo" src="{{ asset(user.photoUrl) }}" alt="Photo de profil de {{ user.nom }}">
+                    {% else %}
+                        <div class="profile-photo profile-photo-placeholder" aria-hidden="true">
+                            {{ user.nom ? user.nom|first|upper : 'U' }}
+                        </div>
+                    {% endif %}
+                    <div>
+                        <span>Photo de profil</span>
+                        <strong>{{ user.photoUrl ? 'Photo importee a l inscription' : 'Non renseignee' }}</strong>
+                    </div>
+                </div>
+                <div class="info-list">
+                    <div class="info-row">
+                        <span>Email</span>
+                        <strong>{{ user.email }}</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Consentement</span>
+                        <strong>{{ user.consent ? 'Actif' : 'Inactif' }}</strong>
+                    </div>
+                    {% if user.isPractitioner or user.isPharmacist %}
+                        <div class="info-row">
+                            <span>Specialisation</span>
+                            <strong>{{ user.specialization ?: 'Non renseignee' }}</strong>
+                        </div>
+                        <div class="info-row">
+                            <span>Licence</span>
+                            <strong>{{ user.licenseNumber ?: 'Non renseignee' }}</strong>
+                        </div>
+                        <div class="info-row">
+                            <span>Documents</span>
+                            <strong>{{ user.verificationDocuments ?: 'Non fournis' }}</strong>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .face-auth-box {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .face-camera {
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            border-radius: 16px;
+            background: rgba(7, 22, 20, 0.12);
+            border: 1px solid rgba(38, 49, 45, 0.12);
+        }
+
+        .face-camera video,
+        .face-camera canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .face-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .face-status {
+            min-height: 1.4rem;
+            font-weight: 800;
+            color: var(--muted);
+        }
+
+        .face-status[data-state="success"] {
+            color: #15803d;
+        }
+
+        .face-status[data-state="error"] {
+            color: #b91c1c;
+        }
+
+        .face-note {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        .face-loader {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            width: fit-content;
+            padding: 0.65rem 0.85rem;
+            border-radius: 12px;
+            background: rgba(226, 119, 74, 0.12);
+            color: var(--accent-strong);
+            font-weight: 900;
+        }
+
+        .face-spinner {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 3px solid rgba(184, 77, 42, 0.2);
+            border-top-color: var(--accent-strong);
+            animation: faceSpin 0.75s linear infinite;
+        }
+
+        .face-progress {
+            display: grid;
+            gap: 0.4rem;
+        }
+
+        .face-loader[hidden],
+        .face-progress[hidden] {
+            display: none !important;
+        }
+
+        .face-progress-track {
+            height: 10px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(38, 49, 45, 0.12);
+        }
+
+        .face-progress-track span {
+            display: block;
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--sage), var(--accent));
+            transition: width 180ms ease;
+        }
+
+        .face-progress small {
+            color: var(--muted);
+            font-weight: 800;
+        }
+
+        @keyframes faceSpin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script defer src="{{ asset('js/face-auth.js') }}?v=20260503-fast-face-error2"></script>
+{% endblock %}

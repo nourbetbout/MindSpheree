@@ -1,0 +1,127 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Emotion Scanner{% endblock %}
+
+{% block body %}
+<section class="emotion-scanner-shell" data-reward-available="{{ rewardAvailable ? '1' : '0' }}">
+    <div class="scanner-hero">
+        <div>
+            <p class="eyebrow">Gamification bien-etre</p>
+            <h1>Emotion Scanner</h1>
+            <p>Analyse ton humeur avec la webcam et gagne des points bien-etre.</p>
+        </div>
+        <a href="{{ path('app_gamification') }}" class="btn-secondary">Retour gamification</a>
+    </div>
+
+    <div class="consent-card">
+        <strong>Confidentialite camera</strong>
+        <p>Votre camera est utilisee uniquement localement pour analyser l emotion. Aucune image n est sauvegardee et aucune video n est envoyee au serveur.</p>
+    </div>
+
+    <div class="scanner-grid">
+        <div class="video-card">
+            <div class="video-frame">
+                <video id="emotion-video" autoplay muted playsinline></video>
+                <canvas id="emotion-canvas"></canvas>
+                <div id="scanner-live-result" class="scanner-live-result" hidden>
+                    <span>Humeur detectee</span>
+                    <strong id="scanner-live-label">En attente</strong>
+                </div>
+                <div id="scanner-placeholder">Cliquez sur Demarrer le scan pour activer la webcam.</div>
+            </div>
+            <div class="actions">
+                <button id="start-scan-btn" class="btn-primary" type="button">Demarrer le scan</button>
+                <button id="stop-scan-btn" class="btn-secondary" type="button" disabled>Arreter le scanner</button>
+                <button id="save-scan-btn" class="btn-secondary" type="button" disabled>Valider et gagner mes points</button>
+            </div>
+            {% if not rewardAvailable %}
+                <p class="daily-limit">Vous avez deja gagne les points Emotion Scanner aujourd hui. Vous pouvez refaire un scan, mais sans points supplementaires.</p>
+            {% endif %}
+        </div>
+
+        <aside id="result-card" class="result-card neutral">
+            <p class="eyebrow">Resultat en temps reel</p>
+            <h2 id="emotion-label">En attente</h2>
+            <div class="confidence">
+                <span>Confiance</span>
+                <strong id="confidence-score">0%</strong>
+            </div>
+            <p id="emotion-message">Demarrez le scan pour obtenir une analyse locale.</p>
+            <div class="exercise-box">
+                <span>Exercice propose</span>
+                <strong id="exercise-text">Aucun exercice pour le moment.</strong>
+            </div>
+            <div class="points-box">
+                <span>Points possibles</span>
+                <strong id="points-value">0</strong>
+            </div>
+            <p id="save-feedback" class="save-feedback"></p>
+        </aside>
+    </div>
+
+    <div class="history-card">
+        <div>
+            <p class="eyebrow">Historique emotionnel</p>
+            <h2>Mood Master: {{ scanDays }}/5 jours</h2>
+        </div>
+        <div class="history-list">
+            {% for scan in recentScans %}
+                <article>
+                    <strong>{{ scan.emotion }}</strong>
+                    <span>{{ (scan.confidence * 100)|round }}% - {{ scan.points }} pts</span>
+                    <small>{{ scan.createdAt|date('d/m/Y H:i') }}</small>
+                </article>
+            {% else %}
+                <p>Aucun scan enregistre pour le moment.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<script src="{{ asset('vendor/face-auth/tf.min.js') }}?v=20260502-emotion"></script>
+<script src="{{ asset('vendor/face-auth/face-api.min.js') }}?v=20260502-emotion"></script>
+<script src="{{ asset('js/emotion-scanner.js') }}?v=20260502-emotion"></script>
+
+<style>
+    body { background: #f4f7f5; }
+    .emotion-scanner-shell { max-width: 1180px; margin: 0 auto; padding: 2rem 1rem 4rem; color: #1f2937; }
+    .scanner-hero, .consent-card, .video-card, .result-card, .history-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 18px; box-shadow: 0 18px 40px rgba(31,41,55,.08); }
+    .scanner-hero { padding: 1.5rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+    .scanner-hero h1 { font-size: clamp(2rem, 4vw, 4rem); margin: 0; }
+    .scanner-hero p { color: #6b7280; margin: .35rem 0 0; }
+    .eyebrow { margin: 0 0 .5rem; color: #2e7d72; text-transform: uppercase; letter-spacing: .16em; font-size: .75rem; font-weight: 800; }
+    .consent-card { padding: 1rem 1.25rem; margin-bottom: 1rem; background: #e8f8f5; }
+    .consent-card p { margin: .35rem 0 0; color: #46615c; }
+    .scanner-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(320px, .65fr); gap: 1rem; align-items: stretch; }
+    .video-card, .result-card, .history-card { padding: 1.25rem; }
+    .video-frame { position: relative; aspect-ratio: 16 / 10; min-height: 360px; background: #0f172a; border-radius: 16px; overflow: hidden; }
+    #emotion-video, #emotion-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    #emotion-canvas { z-index: 2; }
+    #scanner-placeholder { position: absolute; inset: 0; display: grid; place-items: center; color: #cbd5e1; padding: 1rem; text-align: center; }
+    .scanner-live-result { position: absolute; left: 1rem; right: 1rem; bottom: 1rem; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border-radius: 14px; background: rgba(15, 23, 42, .78); color: #fff; backdrop-filter: blur(8px); }
+    .scanner-live-result[hidden] { display: none; }
+    .scanner-live-result span { color: #cbd5e1; font-size: .8rem; font-weight: 800; text-transform: uppercase; }
+    .scanner-live-result strong { font-size: 1.2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+    .btn-primary, .btn-secondary { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; padding: .85rem 1.25rem; font-weight: 800; text-decoration: none; cursor: pointer; }
+    .btn-primary { background: #2e7d72; color: #fff; }
+    .btn-secondary { background: #e5e7eb; color: #1f2937; }
+    .btn-secondary:disabled { opacity: .55; cursor: not-allowed; }
+    .daily-limit { color: #b45309; background: #fff4e5; padding: .8rem 1rem; border-radius: 14px; }
+    .result-card { display: grid; gap: 1rem; transition: background .25s ease, border-color .25s ease; }
+    .result-card h2 { font-size: 2rem; margin: 0; }
+    .result-card.happy { background: #ecfdf5; border-color: #86efac; }
+    .result-card.sad { background: #eef2ff; border-color: #bfdbfe; }
+    .result-card.angry { background: #fff7ed; border-color: #fdba74; }
+    .result-card.neutral { background: #f8fafc; }
+    .result-card.fearful, .result-card.surprised { background: #f5f3ff; border-color: #c4b5fd; }
+    .confidence, .exercise-box, .points-box { padding: 1rem; border-radius: 14px; background: rgba(255,255,255,.72); border: 1px solid #e5e7eb; display: grid; gap: .3rem; }
+    .confidence span, .exercise-box span, .points-box span { color: #6b7280; font-size: .85rem; }
+    .save-feedback { min-height: 1.5rem; font-weight: 800; color: #2e7d72; }
+    .history-card { margin-top: 1rem; }
+    .history-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .75rem; margin-top: 1rem; }
+    .history-list article { border: 1px solid #e5e7eb; border-radius: 14px; padding: .85rem; background: #f8fafc; display: grid; gap: .25rem; }
+    .history-list span, .history-list small { color: #6b7280; }
+    @media (max-width: 900px) { .scanner-grid, .scanner-hero { grid-template-columns: 1fr; display: grid; } .video-frame { min-height: 280px; } }
+</style>
+{% endblock %}

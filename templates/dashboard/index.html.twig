@@ -1,0 +1,1211 @@
+{# templates/home/dashboard.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord - MindSphere{% endblock %}
+
+{% block body %}
+<div class="dashboard-container">
+    <!-- Welcome Section - Module 1: User Info -->
+    <section class="dashboard-shell dashboard-shell-balanced">
+        <div class="panel">
+            <p class="eyebrow">Bienvenue</p>
+            <h1>{{ user.nom }}</h1>
+            <p class="muted">{{ user.email }} - {{ user.role ? user.role.name : 'Aucun role' }}</p>
+            <span class="role-pill">{{ user.role ? user.role.name : 'Utilisateur' }}</span>
+
+            <div class="status-grid">
+                <div>
+                    <strong>Compte actif</strong>
+                    <span>{{ user.accountActive ? 'Oui' : 'Non' }}</span>
+                </div>
+                <div>
+                    <strong>Compte verifie</strong>
+                    <span>{{ user.verified ? 'Oui' : 'Non' }}</span>
+                </div>
+                <div>
+                    <strong>Derniere connexion</strong>
+                    <span>{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : 'Jamais' }}</span>
+                </div>
+                <div>
+                    <strong>Consentement</strong>
+                    <span>{{ user.consent ? 'Oui' : 'Non' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-side-stack">
+            <div class="panel compact-panel">
+                <p class="eyebrow">Profil rapide</p>
+                <div class="profile-photo-card">
+                    {% if user.photoUrl %}
+                        <img class="profile-photo" src="{{ asset(user.photoUrl) }}" alt="Photo de profil de {{ user.nom }}">
+                    {% else %}
+                        <div class="profile-photo profile-photo-placeholder" aria-hidden="true">
+                            {{ user.nom ? user.nom|first|upper : 'U' }}
+                        </div>
+                    {% endif %}
+                    <div>
+                        <span>Photo de profil</span>
+                        <strong>{{ user.photoUrl ? 'Photo importee a l inscription' : 'Non renseignee' }}</strong>
+                    </div>
+                </div>
+                <div class="info-list">
+                    <div class="info-row">
+                        <span>Telephone</span>
+                        <strong>{{ user.telephone ?: 'Non renseigne' }}</strong>
+                    </div>
+                    <div class="info-row">
+                        <span>Adresse</span>
+                        <strong>{{ user.adresse ?: 'Non renseignee' }}</strong>
+                    </div>
+                    {% if user.isPractitioner %}
+                        <div class="info-row">
+                            <span>Specialisation</span>
+                            <strong>{{ user.specialization ?: 'Non renseignee' }}</strong>
+                        </div>
+                        <div class="info-row">
+                            <span>Licence</span>
+                            <strong>{{ user.licenseNumber ?: 'Non renseignee' }}</strong>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if (user.isPractitioner or is_granted('ROLE_ADMIN')) and crisisNotifications is defined and crisisNotifications|length > 0 %}
+        <section class="panel crisis-notification-panel">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Alerte critique</p>
+                    <h2>Notification médecin prioritaire</h2>
+                </div>
+            </div>
+            <div class="crisis-notification-list">
+                {% for notification in crisisNotifications|slice(0, 4) %}
+                    <article class="crisis-notification-card">
+                        <div>
+                            <strong>{{ notification.title ?: 'Nouveau cas critique détecté' }}</strong>
+                            <p>{{ notification.message }}</p>
+                        </div>
+                        {% if notification.metadata.rapportId is defined %}
+                            <a href="{{ path('app_ai_rapport', {id: notification.metadata.rapportId}) }}" class="btn-primary-small">Voir rapport</a>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if (user.isPractitioner or is_granted('ROLE_ADMIN')) and urgentCases is defined and urgentCases|length > 0 %}
+        <section class="panel urgent-cases-panel">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Cas urgents à examiner</p>
+                    <h2>Préconsultations IA prioritaires</h2>
+                </div>
+                <a href="{{ path('app_ai_praticien_rapports') }}" class="btn-primary-small">Voir tous les rapports</a>
+            </div>
+            <div class="urgent-table">
+                <div class="urgent-row urgent-head">
+                    <span>Patient</span>
+                    <span>Date</span>
+                    <span>Niveau de risque</span>
+                    <span>Thème</span>
+                    <span>Statut</span>
+                    <span>Action</span>
+                </div>
+                {% for rapport in urgentCases|slice(0, 5) %}
+                    {% set metadata = rapport.metadata ?? {} %}
+                    {% set risk = rapport.riskLevel ?? metadata.risk_level ?? 'HIGH' %}
+                    <div class="urgent-row">
+                        <strong>{{ rapport.user ? rapport.user.nom : 'Patient' }}</strong>
+                        <span>{{ rapport.date|date('d/m/Y H:i') }}</span>
+                        <span class="risk-badge risk-{{ risk|lower }}">{{ risk }}</span>
+                        <span>{{ metadata.theme_label ?? 'Préconsultation IA' }}</span>
+                        <span>{{ rapport.status }}</span>
+                        <a href="{{ path('app_ai_rapport', {id: rapport.id}) }}" class="btn-primary-small">Voir rapport</a>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if not user.isPractitioner %}
+    <!-- Stats Overview Section - Module 2: Emotional Stats -->
+    <section class="stats-overview">
+        <div class="panel">
+            <div class="section-header">
+                <p class="eyebrow">Aperçu émotionnel</p>
+                <a href="{{ path('app_emotion_index') }}" class="btn-link">Voir tout →</a>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Humeur moyenne</span>
+                    <span class="stat-value">{{ averages.humeur|default(0) }}/10</span>
+                    <div class="stat-trend">
+                        {% if averages.humeur >= 7 %}
+                            <span class="trend-up">📈 Bonne</span>
+                        {% elseif averages.humeur >= 4 %}
+                            <span class="trend-neutral">➡️ Modérée</span>
+                        {% else %}
+                            <span class="trend-down">📉 Faible</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Stress moyen</span>
+                    <span class="stat-value">{{ averages.stress|default(0) }}/10</span>
+                    <div class="stat-trend">
+                        {% if averages.stress >= 7 %}
+                            <span class="trend-up">⚠️ Élevé</span>
+                        {% elseif averages.stress >= 4 %}
+                            <span class="trend-neutral">➡️ Modéré</span>
+                        {% else %}
+                            <span class="trend-down">✅ Faible</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Sommeil moyen</span>
+                    <span class="stat-value">{{ averages.sommeil|default(0) }}/10</span>
+                    <div class="stat-trend">
+                        {% if averages.sommeil >= 7 %}
+                            <span class="trend-up">😴 Bon</span>
+                        {% elseif averages.sommeil >= 4 %}
+                            <span class="trend-neutral">➡️ Moyen</span>
+                        {% else %}
+                            <span class="trend-down">⚠️ Faible</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content: 2 Columns -->
+    <div class="two-columns">
+        
+        <!-- Column 1: Recent Emotions - Module 2 -->
+        <div class="panel">
+            <div class="section-header">
+                <p class="eyebrow">Dernières émotions</p>
+                <a href="{{ path('app_emotion_new') }}" class="btn-primary-small">+ Nouveau</a>
+            </div>
+            
+            {% if recentEmotions|length > 0 %}
+                <div class="emotions-list">
+                    {% for emotion in recentEmotions %}
+                        <div class="emotion-item">
+                            <div class="emotion-date">{{ emotion.date|date('d/m/Y') }}</div>
+                            <div class="emotion-scores">
+                                <span class="badge humeur">😊 {{ emotion.humeur }}/10</span>
+                                <span class="badge stress">😰 {{ emotion.stress }}/10</span>
+                                <span class="badge sommeil">😴 {{ emotion.sommeil }}/10</span>
+                            </div>
+                            {% if emotion.notes %}
+                                <div class="emotion-notes">{{ emotion.notes|slice(0, 60) }}{% if emotion.notes|length > 60 %}...{% endif %}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="section-footer">
+                    <a href="{{ path('app_emotion_index') }}" class="btn-link">Voir toutes les émotions →</a>
+                </div>
+            {% else %}
+                <p class="empty-state">Aucune entrée émotionnelle. <a href="{{ path('app_emotion_new') }}">Créez votre première</a></p>
+            {% endif %}
+        </div>
+
+        <!-- Column 2: Recent Historique (Activities) - Module 2 -->
+        <div class="panel">
+            <div class="section-header">
+                <p class="eyebrow">Activités récentes</p>
+                <a href="{{ path('app_historique_new') }}" class="btn-primary-small">+ Ajouter</a>
+            </div>
+            
+            {% if recentHistory|length > 0 %}
+                <div class="historique-list">
+                    {% for item in recentHistory %}
+                        <div class="historique-item">
+                            <div class="historique-header">
+                                <span class="historique-date">{{ item.date|date('d/m/Y H:i') }}</span>
+                                <span class="historique-type">{{ item.typeActivite }}</span>
+                            </div>
+                            {% if item.resultat %}
+                                <div class="historique-resultat">{{ item.resultat|slice(0, 80) }}{% if item.resultat|length > 80 %}...{% endif %}</div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="section-footer">
+                    <a href="{{ path('app_historique_index') }}" class="btn-link">Voir tout l'historique →</a>
+                </div>
+            {% else %}
+                <p class="empty-state">Aucune activité enregistrée. <a href="{{ path('app_historique_new') }}">Ajoutez votre première activité</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- AI Pre-consultation Section - Module 3 -->
+    <div class="ai-section">
+        <div class="panel ai-panel">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">🤖 Intelligence Artificielle</p>
+                    <h2>Pré-consultation IA</h2>
+                </div>
+                <a href="{{ path('app_ai_questionnaire') }}" class="btn-primary-small">Nouvelle analyse</a>
+            </div>
+            
+            {% if latestRapport is defined and latestRapport %}
+                <div class="ai-content">
+                    <div class="ai-risk-card">
+                        <div class="risk-header">
+                            <span class="risk-label">Score de risque actuel</span>
+                            <span class="risk-value risk-{{ latestRapport.scoreRisque <= 20 ? 'low' : (latestRapport.scoreRisque <= 50 ? 'moderate' : (latestRapport.scoreRisque <= 75 ? 'high' : 'critical')) }}">
+                                {{ latestRapport.scoreRisque }}/100
+                            </span>
+                        </div>
+                        <div class="risk-description">
+                            {% if latestRapport.scoreRisque <= 20 %}
+                                <p>✅ Niveau de risque faible. Continuez vos bonnes habitudes!</p>
+                            {% elseif latestRapport.scoreRisque <= 50 %}
+                                <p>⚠️ Niveau de risque modéré. Une attention particulière est recommandée.</p>
+                            {% elseif latestRapport.scoreRisque <= 75 %}
+                                <p>🔴 Niveau de risque élevé. Une consultation est recommandée.</p>
+                            {% else %}
+                                <p>🚨 Niveau de risque très élevé. Une consultation urgente est nécessaire!</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="ai-recommendations">
+                        <h3>💡 Recommandations personnalisées</h3>
+                        <div class="recommendations-preview">
+                            {{ latestRapport.recommandations|slice(0, 150) }}...
+                        </div>
+                    </div>
+                    
+                    <div class="ai-actions">
+                        <a href="{{ path('app_ai_rapport', {'id': latestRapport.id}) }}" class="btn-primary">Voir rapport complet</a>
+                        <a href="{{ path('app_ai_historique') }}" class="btn-secondary">Historique des analyses</a>
+                    </div>
+                </div>
+                
+                <!-- Risk Trend Mini Chart -->
+                {% if riskTrend is defined and riskTrend|length > 1 %}
+                <div class="risk-trend">
+                    <h4>📈 Évolution du score de risque</h4>
+                    <div class="trend-chart">
+                        {% for point in riskTrend %}
+                            <div class="trend-bar-container">
+                                <div class="trend-bar-label">{{ point.date }}</div>
+                                <div class="trend-bar" style="height: {{ point.score }}px; background-color: {{ point.score <= 20 ? '#4caf50' : (point.score <= 50 ? '#ff9800' : (point.score <= 75 ? '#f44336' : '#9c27b0')) }}"></div>
+                                <div class="trend-bar-value">{{ point.score }}</div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                
+            {% else %}
+                <div class="empty-state-ai">
+                    <div class="ai-icon">🤖</div>
+                    <p>Aucune analyse IA générée.</p>
+                    <p class="muted">L'IA peut analyser votre état mental et générer des recommandations personnalisées.</p>
+                    <a href="{{ path('app_ai_questionnaire') }}" class="btn-primary">Commencer ma première analyse</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="public-report-section">
+        <div class="panel public-report-panel">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Rapport public</p>
+                    <h2>Tendances de la communaute</h2>
+                </div>
+                <a href="{{ path('app_public_reports_index') }}" class="btn-primary-small">Voir tous</a>
+            </div>
+
+            {% if latestPublicReport is defined and latestPublicReport %}
+                {% set communityTrends = latestPublicReport.tendances %}
+                <div class="public-report-grid">
+                    <div class="public-report-summary">
+                        <span class="public-report-date">{{ latestPublicReport.date|date('d/m/Y H:i') }}</span>
+                        <p>{{ latestPublicReport.resume|default('Aucun resume disponible.')|slice(0, 220) }}{% if latestPublicReport.resume and latestPublicReport.resume|length > 220 %}...{% endif %}</p>
+                    </div>
+
+                    <div class="community-stats">
+                        <div class="community-stat-card">
+                            <span class="community-stat-label">Humeur globale</span>
+                            <strong>{{ communityTrends.global.humeur|default(0) }}/10</strong>
+                        </div>
+                        <div class="community-stat-card">
+                            <span class="community-stat-label">Stress global</span>
+                            <strong>{{ communityTrends.global.stress|default(0) }}/10</strong>
+                        </div>
+                        <div class="community-stat-card">
+                            <span class="community-stat-label">Sommeil global</span>
+                            <strong>{{ communityTrends.global.sommeil|default(0) }}/10</strong>
+                        </div>
+                        <div class="community-stat-card">
+                            <span class="community-stat-label">Risque IA moyen</span>
+                            <strong>{{ communityTrends.risque_moyen|default(0) }}/100</strong>
+                        </div>
+                    </div>
+                </div>
+
+                {% if latestPublicReport.recommandations %}
+                    <div class="public-report-note">
+                        <strong>A retenir:</strong>
+                        <span>{{ latestPublicReport.recommandations|slice(0, 180) }}{% if latestPublicReport.recommandations|length > 180 %}...{% endif %}</span>
+                    </div>
+                {% endif %}
+
+                <div class="section-footer">
+                    <a href="{{ path('app_public_reports_show', {'id': latestPublicReport.id}) }}" class="btn-link">Ouvrir le rapport complet →</a>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>Aucun rapport public n'est encore disponible.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="gamification-cta-section">
+        <div class="panel gamification-cta-panel">
+            <div class="section-header">
+                <div>
+                    <p class="eyebrow">Gamification</p>
+                    <h2>Activites bien-etre</h2>
+                </div>
+                <a href="{{ path('app_gamification') }}" class="btn-primary-small">Ouvrir</a>
+            </div>
+            <p class="muted">Retrouve tes defis, exercices, points et mini-jeux bien-etre dans un espace dedie.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Notifications Section - Module 2 -->
+    {% if latestNotification is defined or unreadNotificationsCount > 0 %}
+        <div id="dashboard-notifications" class="notifications-section">
+            <div class="panel notifications-panel">
+                <div class="dashboard-notification-head">
+                    <p class="eyebrow">🔔 Notifications</p>
+                    <div class="notification-bell {{ unreadNotificationsCount > 0 ? 'has-unread' : '' }}" aria-hidden="true">
+                        <span class="bell-icon">🔔</span>
+                        {% if unreadNotificationsCount > 0 %}
+                            <span class="notification-dot">{{ unreadNotificationsCount }}</span>
+                        {% endif %}
+                    </div>
+                    {% if unreadNotificationsCount > 0 %}
+                        <span class="badge-notification">{{ unreadNotificationsCount }} non lue(s)</span>
+                    {% endif %}
+                </div>
+                
+                {% if latestNotification is defined and latestNotification %}
+                    <div class="notification-item {{ not latestNotification.status ? 'unread' : '' }}">
+                        <div class="notification-header">
+                            <span class="notification-type">{{ latestNotification.type }}</span>
+                            <span class="notification-date">Notification recente</span>
+                        </div>
+                        <div class="notification-message">{{ latestNotification.message }}</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        /* Dashboard Container */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Stats Overview */
+        .stats-overview {
+            margin: 2rem 0;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #f5f5f5 0%, #ffffff 100%);
+            border-radius: 12px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .stat-label {
+            display: block;
+            font-size: 0.875rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-value {
+            display: block;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-trend {
+            font-size: 0.75rem;
+        }
+        
+        .trend-up { color: #f44336; }
+        .trend-neutral { color: #ff9800; }
+        .trend-down { color: #4caf50; }
+        
+        /* Two Columns Layout */
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+        
+        /* Panels */
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border: 1px solid #e0e0e0;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .urgent-cases-panel {
+            margin-top: 1.5rem;
+            border-color: #FDECEC;
+            background: #FFFFFF;
+        }
+
+        .crisis-notification-panel {
+            margin-top: 1.5rem;
+            border-color: #FDECEC;
+            background: #FFFDFD;
+        }
+
+        .crisis-notification-list {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .crisis-notification-card {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: center;
+            padding: 1rem;
+            border-radius: 14px;
+            border: 1px solid rgba(185, 28, 28, 0.16);
+            background: #FDECEC;
+        }
+
+        .crisis-notification-card p {
+            margin: 0.35rem 0 0;
+            color: #6B7280;
+            line-height: 1.5;
+        }
+
+        .urgent-table {
+            display: grid;
+            gap: 0.65rem;
+        }
+
+        .urgent-row {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr 0.9fr 1.1fr 0.9fr auto;
+            gap: 0.75rem;
+            align-items: center;
+            padding: 0.85rem;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            background: #F4F7F5;
+        }
+
+        .urgent-head {
+            background: transparent;
+            border: 0;
+            color: #6B7280;
+            font-weight: 800;
+            padding-bottom: 0;
+        }
+
+        .risk-badge {
+            width: fit-content;
+            padding: 0.32rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 900;
+        }
+
+        .risk-critical { background: #FDECEC; color: #B91C1C; }
+        .risk-high { background: #FFF4E5; color: #B45309; }
+        .risk-moderate { background: #FEF9C3; color: #854D0E; }
+        .risk-low { background: #E8F8F5; color: #1B5E57; }
+        
+        .eyebrow {
+            color: #7b1fa2;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 0.25rem;
+        }
+        
+        h1 {
+            font-size: 1.75rem;
+            margin: 0.5rem 0;
+        }
+        
+        h2 {
+            font-size: 1.25rem;
+            margin: 0;
+        }
+        
+        .muted {
+            color: #999;
+            font-size: 0.875rem;
+        }
+        
+        /* User Status Grid */
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .status-grid div {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+        }
+        
+        .role-pill {
+            display: inline-block;
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+        }
+        
+        /* Info List */
+        .info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.875rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        /* Emotions & Historique Lists */
+        .emotions-list, .historique-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .emotion-item, .historique-item {
+            padding: 0.75rem;
+            background: #f9f9f9;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        
+        .emotion-item:hover, .historique-item:hover {
+            background: #f0f0f0;
+            transform: translateX(4px);
+        }
+        
+        .emotion-date, .historique-date {
+            font-size: 0.7rem;
+            color: #999;
+            margin-bottom: 0.5rem;
+        }
+        
+        .emotion-scores {
+            display: flex;
+            gap: 0.5rem;
+            margin: 0.5rem 0;
+            flex-wrap: wrap;
+        }
+        
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .badge.humeur { background: #e8f5e9; color: #2e7d32; }
+        .badge.stress { background: #ffebee; color: #c62828; }
+        .badge.sommeil { background: #e3f2fd; color: #1565c0; }
+        
+        .historique-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .historique-type {
+            font-weight: 600;
+            color: #7b1fa2;
+            padding: 0.25rem 0.5rem;
+            background: #f3e5f5;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+        
+        .historique-resultat, .emotion-notes {
+            font-size: 0.875rem;
+            color: #666;
+            margin-top: 0.5rem;
+            line-height: 1.4;
+        }
+        
+        .emotion-notes {
+            font-style: italic;
+            padding-top: 0.5rem;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        /* AI Section */
+        .ai-section {
+            margin: 2rem 0;
+        }
+        
+        .ai-panel {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .ai-panel .eyebrow {
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .ai-panel .section-header {
+            border-bottom-color: rgba(255,255,255,0.2);
+        }
+        
+        .ai-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        .ai-risk-card {
+            background: rgba(255,255,255,0.95);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .risk-header {
+            margin-bottom: 0.5rem;
+        }
+        
+        .risk-label {
+            display: block;
+            font-size: 0.75rem;
+            color: #666;
+            text-transform: uppercase;
+        }
+        
+        .risk-value {
+            display: inline-block;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .risk-low { background: #c8e6c9; color: #2e7d32; }
+        .risk-moderate { background: #fff3e0; color: #ef6c00; }
+        .risk-high { background: #ffebee; color: #c62828; }
+        .risk-critical { background: #b71c1c; color: white; }
+        
+        .risk-description {
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            color: #666;
+        }
+        
+        .ai-recommendations h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+            color: white;
+        }
+        
+        .recommendations-preview {
+            background: rgba(255,255,255,0.2);
+            padding: 0.75rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            line-height: 1.4;
+        }
+        
+        .ai-actions {
+            grid-column: span 2;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+        
+        /* Risk Trend Chart */
+        .risk-trend {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        
+        .risk-trend h4 {
+            margin: 0 0 1rem 0;
+            font-size: 0.875rem;
+        }
+        
+        .trend-chart {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            align-items: flex-end;
+            min-height: 150px;
+        }
+        
+        .trend-bar-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+        
+        .trend-bar-label {
+            font-size: 0.7rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .trend-bar {
+            width: 40px;
+            min-height: 5px;
+            border-radius: 4px;
+            transition: height 0.3s;
+        }
+        
+        .trend-bar-value {
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+            font-weight: bold;
+        }
+        
+        /* Empty States */
+        .empty-state, .empty-state-ai {
+            text-align: center;
+            padding: 2rem;
+            color: #999;
+        }
+        
+        .empty-state a, .empty-state-ai a {
+            color: #4caf50;
+            text-decoration: none;
+        }
+        
+        .empty-state-ai {
+            color: rgba(255,255,255,0.8);
+        }
+        
+        .ai-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Buttons */
+        .btn-primary-small, .btn-primary, .btn-secondary, .btn-link {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary-small {
+            background: #4caf50;
+            color: white;
+            border: none;
+        }
+        
+        .btn-primary-small:hover {
+            background: #45a049;
+            transform: translateY(-1px);
+        }
+        
+        .btn-primary {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+        }
+        
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        
+        .btn-link {
+            background: none;
+            color: #4caf50;
+            padding: 0;
+        }
+        
+        .btn-link:hover {
+            text-decoration: underline;
+        }
+        
+        .section-footer {
+            margin-top: 1rem;
+            text-align: center;
+            padding-top: 0.5rem;
+        }
+        
+        /* Notifications */
+        .notifications-section {
+            margin-top: 2rem;
+        }
+
+        .public-report-section {
+            margin: 2rem 0;
+        }
+
+        .public-report-panel {
+            background: linear-gradient(135deg, #fdfcf7 0%, #edf6eb 100%);
+            border: 1px solid #d8e6d4;
+        }
+
+        .public-report-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+            gap: 1.25rem;
+            align-items: start;
+        }
+
+        .public-report-summary {
+            padding: 1rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid #dfe8db;
+        }
+
+        .public-report-date {
+            display: inline-block;
+            margin-bottom: 0.75rem;
+            font-size: 0.8rem;
+            color: #5e6a59;
+        }
+
+        .community-stats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+
+        .community-stat-card {
+            padding: 1rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 1px solid #dce8d8;
+            text-align: center;
+        }
+
+        .community-stat-label {
+            display: block;
+            font-size: 0.8rem;
+            color: #62725e;
+            margin-bottom: 0.35rem;
+        }
+
+        .public-report-note {
+            margin-top: 1rem;
+            padding: 0.95rem 1rem;
+            border-radius: 12px;
+            background: #f7fbf4;
+            border-left: 4px solid #4caf50;
+            color: #41513f;
+        }
+
+        .gamification-cta-section {
+            margin: 2rem 0;
+        }
+
+        .gamification-cta-panel {
+            background: linear-gradient(135deg, #fff8ef 0%, #fff1f7 50%, #f4f8ff 100%);
+            border: 1px solid #ecdfe5;
+        }
+        
+        .notifications-panel {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+        }
+
+        .dashboard-notification-head {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .notification-bell {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #fff;
+            border: 1px solid #ffe0ad;
+            box-shadow: 0 12px 28px rgba(255, 152, 0, 0.18);
+        }
+
+        .bell-icon {
+            font-size: 1.8rem;
+            line-height: 1;
+            transform-origin: 50% 0;
+        }
+
+        .notification-bell.has-unread .bell-icon {
+            animation: bellRing 1.2s ease-in-out infinite;
+        }
+
+        .notification-bell.has-unread::after {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 152, 0, 0.3);
+            animation: bellPulse 1.6s ease-out infinite;
+        }
+
+        .notification-dot {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 22px;
+            height: 22px;
+            padding: 0 0.35rem;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: grid;
+            place-items: center;
+            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+            z-index: 1;
+        }
+        
+        .notification-item {
+            padding: 0.75rem;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .notification-item.unread {
+            background: #fff8e1;
+            border-left: 3px solid #ff9800;
+        }
+        
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+        
+        .notification-type {
+            font-weight: 600;
+            color: #ff9800;
+            font-size: 0.875rem;
+        }
+        
+        .notification-date {
+            font-size: 0.7rem;
+            color: #999;
+        }
+        
+        .notification-message {
+            font-size: 0.875rem;
+            color: #555;
+        }
+        
+        .badge-notification {
+            background: #ff9800;
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        @keyframes bellRing {
+            0%, 100% { transform: rotate(0deg); }
+            15% { transform: rotate(14deg); }
+            30% { transform: rotate(-12deg); }
+            45% { transform: rotate(8deg); }
+            60% { transform: rotate(-5deg); }
+            75% { transform: rotate(2deg); }
+        }
+
+        @keyframes bellPulse {
+            0% {
+                opacity: 0.7;
+                transform: scale(0.85);
+            }
+            100% {
+                opacity: 0;
+                transform: scale(1.25);
+            }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .dashboard-container {
+                padding: 1rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+            
+            .ai-content {
+                grid-template-columns: 1fr;
+            }
+
+            .public-report-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .community-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .urgent-row {
+                grid-template-columns: 1fr;
+            }
+
+            .crisis-notification-card {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .urgent-head {
+                display: none;
+            }
+            
+            .ai-actions {
+                grid-column: span 1;
+                flex-direction: column;
+            }
+            
+            .status-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .trend-chart {
+                overflow-x: auto;
+            }
+            
+            .trend-bar {
+                width: 30px;
+            }
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .panel {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        .stat-card {
+            animation: fadeIn 0.5s ease-out;
+        }
+    </style>
+{% endblock %}

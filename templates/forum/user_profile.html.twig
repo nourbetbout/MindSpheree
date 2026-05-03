@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Profil forum - {{ profileUser.nom ?: profileUser.email }}{% endblock %}
+
+{% block body %}
+<div class="forum-category">
+    <div class="category-header">
+        <a href="{{ path('app_forum_index') }}" class="back-link">Retour au forum</a>
+        <h1>{{ profileUser.nom ?: profileUser.email }}</h1>
+        <p class="description">{{ followersCount }} follower(s) - {{ followingCount }} abonnement(s)</p>
+
+        {% if app.user and app.user.id != profileUser.id %}
+            {% if isFollowing %}
+                <form method="post" action="{{ path('app_forum_user_unfollow', {id: profileUser.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('unfollow_user_' ~ profileUser.id) }}">
+                    <button class="btn-secondary" type="submit">Ne plus suivre</button>
+                </form>
+            {% else %}
+                <form method="post" action="{{ path('app_forum_user_follow', {id: profileUser.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('follow_user_' ~ profileUser.id) }}">
+                    <button class="btn-primary" type="submit">Suivre</button>
+                </form>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="post-list">
+        {% for post in posts %}
+            <div class="post-row">
+                <div class="post-details">
+                    <h2 class="post-title">
+                        <a href="{{ path('app_forum_post_show', {id: post.id}) }}">{{ post.title }}</a>
+                    </h2>
+                    <div class="post-meta">
+                        Publication forum - {{ post.createdAt|date('d/m/Y') }}
+                        {% if post.updatedAt %} (modifie){% endif %}
+                    </div>
+                    <div class="post-footer">
+                        <span class="comment-count">{{ post.comments|length }} commentaire(s)</span>
+                        {% if post.isLocked %}Verrouillee{% endif %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucune publication pour cet utilisateur.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

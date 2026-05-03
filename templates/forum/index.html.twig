@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Forum – MindSphere{% endblock %}
+
+{% block body %}
+<div class="forum-index">
+    <h1 class="page-title">Forum</h1>
+    <p class="subtitle">Choisissez une catégorie pour explorer les discussions</p>
+
+    {# Search link placed once, outside the loop #}
+    <div style="text-align:center; margin-bottom: 1.5rem;">
+        <a href="{{ path('app_forum_search') }}" class="btn-primary">🔍 Recherche avancée</a>
+    </div>
+
+    <div class="category-grid">
+        {% for category in categories %}
+            <a href="{{ path('app_forum_category', {id: category.id}) }}" class="category-card">
+                <div class="category-icon">
+                    <span class="icon-circle">MS</span>
+                </div>
+                <div class="category-info">
+                    <h2>{{ category.title }}</h2>
+                    {% if category.description %}
+                        <p class="category-desc">{{ category.description }}</p>
+                    {% endif %}
+                    <div class="category-meta">
+                        <span>{{ category.posts|length }} publication(s)</span>
+                        <span>Créée le {{ category.createdAt|date('d/m/Y') }}</span>
+                    </div>
+                </div>
+            </a>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucune catégorie pour le moment.</p>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_admin_forum_categories') }}" class="btn-primary">Créer une catégorie</a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

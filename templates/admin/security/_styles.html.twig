@@ -1,0 +1,20 @@
+<style>
+    body { background: #F4F7F5; }
+    .security-shell { max-width: 1180px; margin: 0 auto; padding: 2rem 1rem 3rem; display: grid; gap: 1rem; color: #1F2937; }
+    .security-hero, .security-card, .security-stats article { background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; padding: 1.2rem; box-shadow: 0 18px 38px rgba(31,41,55,.07); }
+    .security-hero { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .hero-actions { display: flex; gap: .7rem; flex-wrap: wrap; }
+    .security-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+    .security-stats article { display: grid; gap: .35rem; }
+    .security-stats span, .muted { color: #6B7280; }
+    .security-stats strong { font-size: 1.8rem; }
+    .security-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .security-table { width: 100%; border-collapse: collapse; }
+    .security-table th, .security-table td { padding: .75rem; border-bottom: 1px solid #E5E7EB; text-align: left; vertical-align: top; }
+    .badge { display: inline-flex; padding: .25rem .55rem; border-radius: 999px; background: #E8F8F5; color: #1B5E57; font-weight: 800; font-size: .78rem; }
+    .risk-high { background: #FDECEC; color: #B91C1C; }
+    .risk-medium { background: #FFF4E5; color: #B45309; }
+    .btn-secondary { display: inline-flex; padding: .75rem 1rem; border-radius: 999px; background: #E8F8F5; color: #1B5E57; text-decoration: none; font-weight: 800; }
+    .captcha-box { width: fit-content; padding: .65rem 1rem; border-radius: 10px; background: #F4F7F5; border: 1px dashed #2E7D72; color: #1B5E57; font-size: 1.3rem; font-weight: 900; letter-spacing: .18em; }
+    @media (max-width: 900px) { .security-grid, .security-stats { grid-template-columns: 1fr; } .security-hero { flex-direction: column; align-items: stretch; } .table-wrap { overflow-x: auto; } }
+</style>

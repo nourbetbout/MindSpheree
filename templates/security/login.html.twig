@@ -1,0 +1,789 @@
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Connexion{% endblock %}
+
+{% block body %}
+    <section class="auth-page">
+        <div class="auth-card auth-card-login">
+            <div class="auth-brand-row">
+                <a href="{{ path('app_home') }}" class="auth-brand">
+                    <span class="auth-logo">☘</span>
+                    <span>
+                        <strong>MindSphere</strong>
+                        <small>Votre santé mentale, notre priorité</small>
+                    </span>
+                </a>
+                <div class="auth-lang">◎ FR⌄</div>
+            </div>
+
+            <div class="auth-layout">
+                <aside class="auth-visual" aria-hidden="true">
+                    <div class="auth-illustration">
+                        <span class="auth-dot dot-one"></span>
+                        <span class="auth-dot dot-two"></span>
+                        <span class="auth-bird">⌁</span>
+                        <div class="auth-head">
+                            <div class="auth-brain"></div>
+                        </div>
+                        <div class="auth-leaf leaf-left"></div>
+                        <div class="auth-leaf leaf-right"></div>
+                        <div class="auth-hill hill-one"></div>
+                        <div class="auth-hill hill-two"></div>
+                    </div>
+                    <div class="auth-quote">
+                        <span>“</span>
+                        <p>Prendre soin de votre esprit est le premier pas vers une vie plus épanouie.</p>
+                        <i>♡</i>
+                    </div>
+                </aside>
+
+                <div class="auth-panel">
+                    <div class="auth-heading">
+                        <h1>Se connecter</h1>
+                        <p>Accedez a votre espace MindSphere en toute simplicite.</p>
+                    </div>
+
+                    {% if error %}
+                        <div class="flash flash-error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+                    {% endif %}
+
+                    <div data-login-panel="email">
+                        <form method="post" class="auth-form" data-turbo="false">
+                            <label class="auth-field" for="username">
+                                <span>✉</span>
+                                <input type="email" value="{{ last_username }}" name="_username" id="username" autocomplete="email" placeholder="Adresse e-mail" required autofocus>
+                            </label>
+
+                            <label class="auth-field" for="password">
+                                <span>▣</span>
+                                <input type="password" name="_password" id="password" autocomplete="current-password" placeholder="Mot de passe" required>
+                            </label>
+
+                            <a class="auth-forgot" href="{{ path('app_login') }}">Mot de passe oublié ?</a>
+
+                            {% if captcha_required %}
+                                <div class="flash flash-warning">Plusieurs échecs ont été détectés. Une vérification captcha est requise avant la prochaine tentative.</div>
+                                <label for="captcha">Captcha</label>
+                                <div class="login-captcha-row">
+                                    <img class="captcha_image" src="{{ captcha_image }}" alt="Captcha" width="180" height="48">
+                                    <input id="captcha" name="captcha" placeholder="Recopiez le code affiché" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" required>
+                                </div>
+                            {% endif %}
+
+                            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                            <button class="auth-primary" type="submit">♧ Se connecter</button>
+                        </form>
+
+                        <div class="auth-separator"><span>ou continuer avec</span></div>
+                        <button type="button" class="auth-social"><strong>G</strong> Connexion avec Google</button>
+                        <button type="button" class="auth-social"><strong>●</strong> Connexion avec Apple</button>
+                        <button type="button" class="auth-face-card" data-login-mode="face">
+                            <span>⌗</span>
+                            <strong>Connexion faciale <em>Recommandé</em></strong>
+                            <small>Rapide, sécurisée et sans mot de passe</small>
+                            <i>›</i>
+                        </button>
+                    </div>
+
+                    <div data-login-panel="face" hidden>
+                        <button type="button" class="auth-back" data-login-mode="email">← Connexion email</button>
+                        <div class="face-auth-visual">
+                            <img src="{{ asset('images/face-auth-biometric.avif') }}" alt="Reconnaissance faciale biométrique">
+                            <div>
+                                <strong>Verification biométrique</strong>
+                                <span>Gardez le visage dans le cadre, la connexion démarre dès que l'identité est confirmée.</span>
+                            </div>
+                        </div>
+                        <div
+                            class="face-auth-box"
+                            data-face-auth
+                            data-face-mode="login"
+                            data-face-advanced="1"
+                            data-face-endpoint="{{ path('app_face_auth_login') }}"
+                            data-face-token-endpoint="{{ path('app_face_auth_csrf', { purpose: 'login' }) }}"
+                            data-face-csrf-token="{{ csrf_token('face_login') }}"
+                        >
+                            <label class="auth-field" for="face-email">
+                                <span>✉</span>
+                                <input
+                                    type="email"
+                                    value="{{ last_username }}"
+                                    id="face-email"
+                                    autocomplete="email"
+                                    placeholder="Adresse e-mail du compte"
+                                    required
+                                    data-face-email
+                                >
+                            </label>
+                            <div class="face-status" data-face-status role="alert" aria-live="assertive">Choisissez cette option si vous avez deja enregistre votre visage dans votre profil.</div>
+                            <div class="face-camera">
+                                <video data-face-video playsinline muted autoplay></video>
+                                <canvas data-face-canvas></canvas>
+                            </div>
+                            <div class="face-actions">
+                                <button type="button" class="auth-primary" data-face-primary>Activer la webcam</button>
+                                <button type="button" class="auth-secondary" data-face-stop>Arreter</button>
+                            </div>
+                            <p class="muted face-note">Aucune image n est envoyee ni stockee. Seul un descriptor numerique est compare.</p>
+                            <div class="face-loader" data-face-loader hidden>
+                                <span class="face-spinner" aria-hidden="true"></span>
+                                <span>Traitement facial en cours...</span>
+                            </div>
+                            <div class="face-progress" data-face-progress hidden>
+                                <div class="face-progress-track">
+                                    <span data-face-progress-bar role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span>
+                                </div>
+                                <small data-face-progress-text>Preparation</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <p class="auth-switch">
+                        Vous n'avez pas de compte ?
+                        <a href="{{ path('app_register') }}">Créer un compte</a>
+                    </p>
+                </div>
+            </div>
+
+            <footer class="auth-footer">
+                <span>▣ Sécurisé et confidentiel</span>
+                <span>▣ Vos données sont protégées</span>
+            </footer>
+        </div>
+    </section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .ms-guest .topbar,
+        .ms-guest .ambient {
+            display: none;
+        }
+
+        .ms-guest .page-shell,
+        .ms-guest .ms-public-shell,
+        .ms-guest .page-content {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .auth-page {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 2rem;
+            background:
+                radial-gradient(circle at 15% 12%, rgba(147, 211, 198, 0.28), transparent 30%),
+                radial-gradient(circle at 80% 15%, rgba(255, 231, 194, 0.28), transparent 28%),
+                linear-gradient(135deg, #f8fcfb, #eef7f5);
+            color: #0d2741;
+        }
+
+        .auth-card {
+            width: min(920px, 100%);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(176, 205, 209, 0.45);
+            box-shadow: 0 24px 70px rgba(25, 67, 75, 0.14);
+            padding: 2rem;
+        }
+
+        .auth-brand-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            color: #008878;
+            text-decoration: none;
+        }
+
+        .auth-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: #e7f6f2;
+            color: #008878;
+            font-weight: 900;
+        }
+
+        .auth-brand strong {
+            display: block;
+            color: #008878;
+            font-size: 1.4rem;
+            line-height: 1;
+        }
+
+        .auth-brand small,
+        .auth-lang,
+        .auth-heading p,
+        .auth-switch,
+        .auth-face-card small,
+        .auth-quote p {
+            color: #526b86;
+        }
+
+        .auth-lang {
+            font-weight: 800;
+        }
+
+        .auth-layout {
+            display: grid;
+            grid-template-columns: 370px minmax(0, 1fr);
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .auth-visual {
+            min-height: 600px;
+            border-radius: 18px;
+            padding: 1.6rem;
+            background: linear-gradient(180deg, #eef9f6, #f7fcfb);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-illustration {
+            position: relative;
+            height: 385px;
+        }
+
+        .auth-head {
+            position: absolute;
+            left: 122px;
+            top: 105px;
+            width: 145px;
+            height: 210px;
+            border-radius: 48% 52% 42% 48%;
+            background: linear-gradient(145deg, #2d9f90, #8ad7c9);
+            box-shadow: 0 20px 45px rgba(23, 141, 124, 0.22);
+        }
+
+        .auth-head::before {
+            content: "";
+            position: absolute;
+            left: -55px;
+            top: 62px;
+            width: 70px;
+            height: 92px;
+            border-radius: 70% 0 0 70%;
+            background: inherit;
+        }
+
+        .auth-brain {
+            position: absolute;
+            left: 32px;
+            top: 36px;
+            width: 82px;
+            height: 55px;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 45% 55% 48% 42%;
+        }
+
+        .auth-brain::before,
+        .auth-brain::after {
+            content: "";
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            border-radius: 999px;
+        }
+
+        .auth-brain::before {
+            inset: 10px 20px 14px 10px;
+        }
+
+        .auth-brain::after {
+            right: 14px;
+            bottom: -30px;
+            width: 18px;
+            height: 42px;
+            border-top: 0;
+            border-left: 0;
+            border-radius: 0 0 999px 0;
+        }
+
+        .auth-leaf {
+            position: absolute;
+            bottom: 60px;
+            width: 120px;
+            height: 150px;
+            background: radial-gradient(ellipse at center, rgba(115, 199, 178, 0.45) 0 28%, transparent 30%);
+        }
+
+        .leaf-left { left: 10px; transform: rotate(-18deg); }
+        .leaf-right { right: 6px; transform: rotate(18deg); }
+        .auth-hill { position: absolute; bottom: -8px; height: 105px; border-radius: 60% 60% 0 0; opacity: 0.8; }
+        .hill-one { left: -70px; right: 95px; background: linear-gradient(145deg, #6cc5b3, #d7f2eb); }
+        .hill-two { left: 100px; right: -70px; background: linear-gradient(145deg, #a9dfcf, #eef8f3); }
+        .auth-dot { position: absolute; width: 9px; height: 9px; border-radius: 999px; background: #9fd9cf; }
+        .dot-one { left: 92px; top: 96px; }
+        .dot-two { left: 55px; top: 142px; }
+        .auth-bird { position: absolute; right: 76px; top: 55px; color: #a6dcd3; font-weight: 900; }
+
+        .auth-quote {
+            position: absolute;
+            left: 2rem;
+            right: 2rem;
+            bottom: 2rem;
+            padding: 1.7rem;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.62);
+            box-shadow: 0 18px 42px rgba(24, 73, 80, 0.1);
+        }
+
+        .auth-quote span {
+            display: block;
+            color: #00937f;
+            font-size: 2rem;
+            font-weight: 900;
+        }
+
+        .auth-quote i {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            background: #fff;
+            color: #00937f;
+            box-shadow: 0 10px 20px rgba(24, 73, 80, 0.12);
+            font-style: normal;
+        }
+
+        .auth-heading {
+            margin-bottom: 2rem;
+        }
+
+        .auth-heading h1 {
+            margin: 0 0 0.8rem;
+            color: #0d2741;
+            font-size: clamp(2rem, 4vw, 2.65rem);
+            line-height: 1.05;
+        }
+
+        .auth-heading h1 span,
+        .auth-forgot,
+        .auth-switch a {
+            color: #008878;
+        }
+
+        .auth-form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .auth-field {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            min-height: 60px;
+            padding: 0 1rem;
+            border: 1px solid #dfe9ec;
+            border-radius: 10px;
+            background: #fff;
+            color: #8ba0b3;
+            box-shadow: 0 10px 25px rgba(24, 73, 80, 0.04);
+        }
+
+        .auth-field input {
+            width: 100%;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: #15314d;
+            font-weight: 700;
+        }
+
+        .auth-forgot {
+            justify-self: end;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .auth-primary,
+        .auth-secondary {
+            min-height: 58px;
+            border: 0;
+            border-radius: 10px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .auth-primary {
+            color: #fff;
+            background: linear-gradient(135deg, #14a391, #008878);
+            box-shadow: 0 16px 32px rgba(20, 163, 145, 0.22);
+        }
+
+        .auth-secondary {
+            padding: 0 1.2rem;
+            color: #0d2741;
+            background: #f5efe1;
+        }
+
+        .auth-separator {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.6rem 0 1.1rem;
+            color: #526b86;
+            font-weight: 700;
+        }
+
+        .auth-separator::before,
+        .auth-separator::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #dfe9ec;
+        }
+
+        .auth-social,
+        .auth-face-card {
+            width: 100%;
+            min-height: 56px;
+            border: 1px solid #dfe9ec;
+            border-radius: 10px;
+            background: #fff;
+            color: #0d2741;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .auth-social {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .auth-face-card {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 0.8rem;
+            align-items: center;
+            margin-top: 1rem;
+            padding: 1rem;
+            text-align: left;
+            background: #f3faf8;
+        }
+
+        .auth-face-card span {
+            grid-row: span 2;
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            border: 2px dashed #14a391;
+            color: #008878;
+        }
+
+        .auth-face-card em {
+            margin-left: 0.5rem;
+            padding: 0.2rem 0.45rem;
+            border-radius: 999px;
+            background: #dff4ef;
+            color: #008878;
+            font-style: normal;
+            font-size: 0.74rem;
+        }
+
+        .auth-face-card small {
+            grid-column: 2;
+            font-weight: 700;
+        }
+
+        .auth-face-card i {
+            grid-row: span 2;
+            color: #008878;
+            font-style: normal;
+            font-size: 1.6rem;
+        }
+
+        .auth-back {
+            border: 0;
+            background: transparent;
+            color: #008878;
+            font-weight: 900;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        .auth-switch {
+            margin: 2rem 0 0;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .auth-switch a {
+            font-weight: 900;
+            text-decoration: none;
+            margin-left: 0.45rem;
+        }
+
+        .auth-footer {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-top: 2rem;
+            padding-top: 1.4rem;
+            border-top: 1px solid #e7eff1;
+            color: #526b86;
+            font-weight: 700;
+        }
+
+        .login-captcha-row {
+            display: grid;
+            gap: 0.75rem;
+            max-width: 360px;
+        }
+
+        .login-captcha-row .captcha_image {
+            display: block;
+            width: 180px;
+            height: 48px;
+            border-radius: 12px;
+            border: 1px solid rgba(38, 49, 45, 0.12);
+            background: rgba(255, 255, 255, 0.76);
+        }
+
+        .login-methods {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-method {
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+            background: rgba(255, 255, 255, 0.58);
+            color: var(--text);
+            box-shadow: none;
+        }
+
+        .login-method.active {
+            color: #fff;
+            background: var(--accent-strong);
+        }
+
+        .face-auth-box {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .face-auth-visual {
+            display: grid;
+            grid-template-columns: 96px minmax(0, 1fr);
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding: 0.9rem;
+            border: 1px solid #dfe9ec;
+            border-radius: 14px;
+            background: #f3faf8;
+        }
+
+        .face-auth-visual img {
+            width: 96px;
+            height: 96px;
+            object-fit: contain;
+        }
+
+        .face-auth-visual strong,
+        .face-auth-visual span {
+            display: block;
+        }
+
+        .face-auth-visual strong {
+            color: #008878;
+            font-weight: 900;
+            margin-bottom: 0.25rem;
+        }
+
+        .face-auth-visual span {
+            color: #526b86;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+
+        .face-camera {
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            border-radius: 16px;
+            background: rgba(7, 22, 20, 0.12);
+            border: 1px solid rgba(38, 49, 45, 0.12);
+        }
+
+        .face-camera video,
+        .face-camera canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .face-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .face-status {
+            min-height: 1.4rem;
+            font-weight: 800;
+            color: var(--muted);
+        }
+
+        .face-status[data-state="success"] {
+            color: #15803d;
+        }
+
+        .face-status[data-state="error"] {
+            color: #b91c1c;
+        }
+
+        .face-note {
+            margin: 0;
+            font-size: 0.9rem;
+        }
+
+        .face-loader {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            width: fit-content;
+            padding: 0.65rem 0.85rem;
+            border-radius: 12px;
+            background: rgba(226, 119, 74, 0.12);
+            color: var(--accent-strong);
+            font-weight: 900;
+        }
+
+        .face-spinner {
+            width: 18px;
+            height: 18px;
+            border-radius: 999px;
+            border: 3px solid rgba(184, 77, 42, 0.2);
+            border-top-color: var(--accent-strong);
+            animation: faceSpin 0.75s linear infinite;
+        }
+
+        .face-progress {
+            display: grid;
+            gap: 0.4rem;
+        }
+
+        .face-loader[hidden],
+        .face-progress[hidden] {
+            display: none !important;
+        }
+
+        .face-progress-track {
+            height: 10px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: rgba(38, 49, 45, 0.12);
+        }
+
+        .face-progress-track span {
+            display: block;
+            width: 0;
+            height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, var(--sage), var(--accent));
+            transition: width 180ms ease;
+        }
+
+        .face-progress small {
+            color: var(--muted);
+            font-weight: 800;
+        }
+
+        .emotion-toast {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 1.25rem;
+            z-index: 1000;
+            max-width: min(320px, calc(100vw - 2rem));
+            padding: 0.85rem 1rem;
+            border-radius: 14px;
+            background: rgba(11, 45, 41, 0.94);
+            color: #fff;
+            box-shadow: 0 18px 45px rgba(11, 45, 41, 0.24);
+            font-weight: 800;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 180ms ease, transform 180ms ease;
+            pointer-events: none;
+        }
+
+        .emotion-toast.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes faceSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 900px) {
+            .auth-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-visual {
+                min-height: 420px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .auth-page {
+                padding: 0;
+            }
+
+            .auth-card {
+                min-height: 100vh;
+                border-radius: 0;
+                padding: 1.1rem;
+            }
+
+            .auth-footer {
+                flex-direction: column;
+                gap: 0.7rem;
+                text-align: center;
+            }
+
+            .face-auth-visual {
+                grid-template-columns: 72px minmax(0, 1fr);
+            }
+
+            .face-auth-visual img {
+                width: 72px;
+                height: 72px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script defer src="{{ asset('js/face-auth.js') }}?v=20260503-fast-face-error2"></script>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+{% block title %}Mes consultations{% endblock %}
+{% block body %}
+<section class="consult-shell">
+    <div class="panel">
+        <p class="eyebrow">Consultation</p>
+        <h1>Historique des consultations</h1>
+        {% if pagination|length > 0 %}
+            <div class="list">
+                {% for consultation in pagination %}
+                    <article class="card">
+                        <div class="row">
+                            <div>
+                                <strong>{{ consultation.type ?: 'Consultation' }}</strong>
+                                <div class="muted">{{ consultation.date|date('d/m/Y H:i') }}</div>
+                            </div>
+                            <a href="{{ path('app_consultation_show', {'id': consultation.id}) }}" class="btn-secondary">Voir</a>
+                        </div>
+                        <p>Praticien: {{ consultation.medecin ? consultation.medecin.nom : 'Non attribue' }}</p>
+                        <span class="badge">{{ consultation.statut ?: 'SANS_STATUT' }}</span>
+                        {% if consultation.statut in ['PLANIFIEE', 'EN_COURS'] and 'en ligne' in (consultation.type ?: '') %}
+                            <a href="{{ path('app_consultation_video', {'id': consultation.id}) }}" class="btn-primary">Rejoindre la consultation video</a>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+            <div class="pager">{{ knp_pagination_render(pagination) }}</div>
+        {% else %}
+            <p class="muted">Aucune consultation pour le moment.</p>
+        {% endif %}
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

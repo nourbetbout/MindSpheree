@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Alertes sécurité{% endblock %}
+
+{% block body %}
+<section class="security-shell">
+    <div class="security-hero">
+        <div><p class="eyebrow">Sécurité</p><h1>Alertes sécurité</h1></div>
+        <a class="btn-secondary" href="{{ path('app_admin_security_dashboard') }}">Dashboard</a>
+    </div>
+    <section class="security-card">
+        {% include 'admin/security/_alerts_table.html.twig' with {alerts: alerts} %}
+    </section>
+</section>
+{% include 'admin/security/_styles.html.twig' %}
+{% endblock %}

@@ -1,0 +1,221 @@
+﻿{# templates/game/zen_book.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Livre Zen - Aventure Interactive{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#2e1a0a] to-[#4a2a1a] flex items-center justify-center p-4">
+    <div class="bg-black/40 backdrop-blur-xl rounded-3xl p-8 max-w-2xl w-full border border-white/20">
+        <div class="text-center mb-6">
+            <div class="text-7xl mb-3">📖</div>
+            <h1 class="text-3xl font-bold text-white">Livre Zen</h1>
+            <p class="text-amber-300 text-sm">Une aventure interactive pour apaiser ton esprit</p>
+        </div>
+        
+        <!-- Niveau de sérénité -->
+        <div class="bg-amber-900/30 rounded-2xl p-4 mb-6">
+            <div class="flex justify-between text-white text-sm mb-2">
+                <span>🧘 Niveau de sérénité</span>
+                <span id="serenityValue">50</span>
+            </div>
+            <div class="w-full bg-white/20 rounded-full h-2">
+                <div id="serenityBar" class="bg-amber-400 h-2 rounded-full transition-all duration-500" style="width: 50%"></div>
+            </div>
+        </div>
+        
+        <!-- Histoire -->
+        <div id="storyContainer" class="bg-amber-900/20 rounded-2xl p-6 mb-6 min-h-[300px]">
+            <p id="storyText" class="text-white leading-relaxed"></p>
+        </div>
+        
+        <!-- Choix -->
+        <div id="choicesContainer" class="space-y-3"></div>
+        
+        <!-- Bouton reset -->
+        <button id="resetBtn" class="mt-6 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition hidden">🔄 Recommencer l'aventure</button>
+        
+        <button onclick="window.close()" class="mt-4 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition">Fermer</button>
+    </div>
+</div>
+
+<script>
+    let serenity = 50;
+    let currentChapter = 0;
+    let gameFinished = false;
+    
+    const chapters = {
+        0: {
+            text: "Tu te réveilles dans une forêt enchantée. Un chemin s'offre à toi...",
+            choices: [
+                { text: "🌲 Prendre le chemin de la forêt", next: 1, serenityDelta: 5 },
+                { text: "🌊 Suivre la rivière", next: 2, serenityDelta: 10 }
+            ]
+        },
+        1: {
+            text: "Dans la forêt, tu rencontres un vieux sage assis sous un arbre.",
+            choices: [
+                { text: "🧘 Méditer avec lui", next: 3, serenityDelta: 15 },
+                { text: "🏃 Continuer ton chemin", next: 4, serenityDelta: -5 }
+            ]
+        },
+        2: {
+            text: "Au bord de la rivière, tu vois des pierres brillantes.",
+            choices: [
+                { text: "💎 Ramasser une pierre", next: 5, serenityDelta: 5 },
+                { text: "🚶 Suivre le courant", next: 6, serenityDelta: 0 }
+            ]
+        },
+        3: {
+            text: "Le sage t'enseigne la méditation. Tu te sens en paix.",
+            choices: [
+                { text: "🙏 Le remercier et partir", next: 7, serenityDelta: 10 },
+                { text: "📿 Rester méditer plus longtemps", next: 8, serenityDelta: 20 }
+            ]
+        },
+        4: {
+            text: "Tu te perds dans la forêt et commences à paniquer.",
+            choices: [
+                { text: "🧘 T'arrêter et respirer", next: 7, serenityDelta: 5 },
+                { text: "😰 Courir n'importe où", next: 9, serenityDelta: -15 }
+            ]
+        },
+        5: {
+            text: "La pierre brille d'une lumière apaisante. Tu te sens plus calme.",
+            choices: [
+                { text: "✨ Garder la pierre", next: 7, serenityDelta: 10 },
+                { text: "🎁 L'offrir à quelqu'un", next: 10, serenityDelta: 15 }
+            ]
+        },
+        6: {
+            text: "Le courant te mène à une cascade magnifique.",
+            choices: [
+                { text: "💧 Te laisser rafraîchir", next: 7, serenityDelta: 10 },
+                { text: "📸 Prendre une photo mentale", next: 11, serenityDelta: 5 }
+            ]
+        },
+        7: {
+            text: "Tu arrives à une clairière illuminée. La paix t'envahit.",
+            choices: [
+                { text: "🕉️ Accepter l'illumination", next: 12, serenityDelta: 30, ending: "Éveil" },
+                { text: "🏠 Retourner chez toi", next: 13, serenityDelta: 10, ending: "Retour serein" }
+            ]
+        },
+        8: {
+            text: "La méditation profonde te transforme. Tu atteins un nouveau niveau de conscience.",
+            choices: [
+                { text: "🌟 Devenir guide spirituel", next: 12, serenityDelta: 30, ending: "Éveil" }
+            ]
+        },
+        9: {
+            text: "Ton anxiété grandit. Tu dois te calmer rapidement.",
+            choices: [
+                { text: "🧘 Respirer profondément", next: 7, serenityDelta: 10 },
+                { text: "📞 Appeler à l'aide", next: 14, serenityDelta: -10 }
+            ]
+        },
+        10: {
+            text: "Tu offres la pierre à un enfant triste. Son sourire te réchauffe le cœur.",
+            choices: [
+                { text: "❤️ Continuer ta route", next: 7, serenityDelta: 15 }
+            ]
+        },
+        11: {
+            text: "Ce moment de bonheur reste gravé dans ta mémoire.",
+            choices: [
+                { text: "🌅 Profiter du paysage", next: 7, serenityDelta: 5 }
+            ]
+        },
+        12: {
+            text: "🎉 Félicitations ! Tu as atteint l'Éveil. Tu rayonnes de sérénité.",
+            choices: []
+        },
+        13: {
+            text: "Tu rentres chez toi apaisé, prêt à affronter le quotidien avec sérénité.",
+            choices: []
+        },
+        14: {
+            text: "On vient te chercher. Tu es sauvé mais secoué.",
+            choices: []
+        }
+    };
+    
+    function updateSerenity(delta) {
+        serenity = Math.min(100, Math.max(0, serenity + delta));
+        document.getElementById('serenityValue').innerText = serenity;
+        document.getElementById('serenityBar').style.width = serenity + '%';
+        
+        if (serenity <= 0) {
+            endGame("😔 Tu as succombé au stress... Réessaie !", 0);
+        }
+    }
+    
+    function endGame(message, points) {
+        gameFinished = true;
+        document.getElementById('storyText').innerHTML = message;
+        document.getElementById('choicesContainer').innerHTML = '';
+        document.getElementById('resetBtn').classList.remove('hidden');
+        
+        if (points > 0) {
+            fetch('/api/gamification/points/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: points })
+            });
+        }
+    }
+    
+    function loadChapter(chapterId) {
+        if (gameFinished) return;
+        
+        const chapter = chapters[chapterId];
+        if (!chapter) return;
+        
+        document.getElementById('storyText').innerHTML = chapter.text;
+        
+        const choicesHtml = chapter.choices.map(choice => `
+            <button onclick="makeChoice(${choice.next}, ${choice.serenityDelta}, '${choice.ending || ''}')" 
+                    class="w-full py-3 bg-amber-500/20 rounded-xl text-amber-300 hover:bg-amber-500/30 transition text-left px-4">
+                ${choice.text}
+            </button>
+        `).join('');
+        
+        document.getElementById('choicesContainer').innerHTML = choicesHtml || '<p class="text-gray-400 text-center">Fin de l\'aventure</p>';
+        
+        if (chapter.choices.length === 0) {
+            const points = serenity >= 80 ? 100 : (serenity >= 50 ? 50 : 20);
+            const message = chapterId === 12 ? "✨ Tu as atteint l'Éveil ! ✨" : "📖 Ton aventure est terminée.";
+            endGame(`${message}<br>🧘 Niveau de sérénité final : ${serenity}/100<br>⭐ Points gagnés : ${points}`, points);
+        }
+    }
+    
+    function makeChoice(nextId, serenityDelta, ending) {
+        if (gameFinished) return;
+        updateSerenity(serenityDelta);
+        
+        if (ending === 'Éveil') {
+            endGame("🎉✨ TU AS ATTEINT L'ÉVEIL ! ✨🎉<br>Tu rayonnes de sagesse et de paix intérieure.<br>⭐ +100 points", 100);
+            return;
+        }
+        
+        loadChapter(nextId);
+    }
+    
+    document.getElementById('resetBtn').onclick = () => {
+        serenity = 50;
+        currentChapter = 0;
+        gameFinished = false;
+        updateSerenity(0);
+        loadChapter(0);
+        document.getElementById('resetBtn').classList.add('hidden');
+    };
+    
+    loadChapter(0);
+</script>
+{% endblock %}
+

@@ -1,0 +1,208 @@
+﻿{# templates/game/community_garden.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Jardin Communautaire - Mindsphere{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#0a2e1a] to-[#1a4a2a] flex items-center justify-center p-4">
+    <div class="bg-black/40 backdrop-blur-xl rounded-3xl p-8 max-w-6xl w-full border border-white/20">
+        <div class="text-center mb-6">
+            <div class="text-7xl mb-3">🌍</div>
+            <h1 class="text-3xl font-bold text-white">Jardin Communautaire</h1>
+            <p class="text-green-300 text-sm">Cultivons ensemble la sérénité</p>
+        </div>
+        
+        <!-- Statistiques globales -->
+        <div class="grid grid-cols-3 gap-4 mb-8">
+            <div class="bg-green-900/30 rounded-2xl p-4 text-center">
+                <div class="text-3xl mb-1">🌱</div>
+                <div class="text-white text-2xl font-bold" id="totalPlants">0</div>
+                <div class="text-xs text-gray-400">Plantes plantées</div>
+            </div>
+            <div class="bg-green-900/30 rounded-2xl p-4 text-center">
+                <div class="text-3xl mb-1">💧</div>
+                <div class="text-white text-2xl font-bold" id="totalWater">0</div>
+                <div class="text-xs text-gray-400">Arrosages</div>
+            </div>
+            <div class="bg-green-900/30 rounded-2xl p-4 text-center">
+                <div class="text-3xl mb-1">🏆</div>
+                <div class="text-white text-2xl font-bold" id="communityLevel">1</div>
+                <div class="text-xs text-gray-400">Niveau jardin</div>
+            </div>
+        </div>
+        
+        <!-- Le jardin -->
+        <div class="bg-green-900/30 rounded-2xl p-6 mb-6">
+            <div class="text-white font-bold mb-4 text-center">🌳 Notre jardin collectif</div>
+            <div id="garden" class="grid grid-cols-5 gap-3 min-h-[300px]">
+                <!-- Plantes générées par JS -->
+            </div>
+        </div>
+        
+        <!-- Mes actions -->
+        <div class="flex gap-4">
+            <button id="plantBtn" class="flex-1 py-3 bg-green-500 rounded-xl font-semibold hover:bg-green-600 transition">
+                🌱 Planter une graine
+            </button>
+            <button id="waterBtn" class="flex-1 py-3 bg-blue-500 rounded-xl font-semibold hover:bg-blue-600 transition">
+                💧 Arroser une plante
+            </button>
+        </div>
+        
+        <button onclick="window.close()" class="mt-6 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition">Fermer</button>
+    </div>
+</div>
+
+<script>
+    let garden = [];
+    let userActions = { plants: 0, water: 0 };
+    let communityStats = { totalPlants: 0, totalWater: 0, level: 1 };
+    
+    function loadGarden() {
+        const saved = localStorage.getItem('community_garden');
+        if (saved) {
+            const data = JSON.parse(saved);
+            garden = data.garden || [];
+            communityStats = data.stats || { totalPlants: 0, totalWater: 0, level: 1 };
+            userActions = data.userActions || { plants: 0, water: 0 };
+        }
+        
+        if (garden.length === 0) {
+            for (let i = 0; i < 15; i++) {
+                garden.push({ type: 'empty', waterCount: 0, owner: null });
+            }
+        }
+        
+        renderGarden();
+        updateStats();
+    }
+    
+    function renderGarden() {
+        const container = document.getElementById('garden');
+        container.innerHTML = garden.map((plot, index) => {
+            if (plot.type === 'empty') {
+                return `<div class="bg-green-800/50 rounded-xl p-3 text-center min-h-[100px] flex items-center justify-center">
+                            <div class="text-3xl opacity-30">🌱</div>
+                        </div>`;
+            }
+            
+            const plantEmojis = { seed: '🌱', sprout: '🌿', tree: '🌳', flower: '🌸', fruit: '🍎' };
+            const emoji = plantEmojis[plot.type] || '🌱';
+            
+            return `<div class="bg-green-800/50 rounded-xl p-3 text-center relative group">
+                        <div class="text-4xl">${emoji}</div>
+                        <div class="text-xs text-gray-300 mt-1">💧 ${plot.waterCount}</div>
+                        <div class="text-xs text-amber-300">par ${plot.owner || 'inconnu'}</div>
+                        <button onclick="waterPlant(${index})" class="absolute inset-0 bg-blue-500/50 rounded-xl opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white">
+                            💧 Arroser
+                        </button>
+                    </div>`;
+        }).join('');
+    }
+    
+    async function plantSeed() {
+        const emptyIndex = garden.findIndex(p => p.type === 'empty');
+        if (emptyIndex === -1) {
+            showToast('🌿 Le jardin est plein ! Arrose les plantes pour qu\'elles grandissent.');
+            return;
+        }
+        
+        garden[emptyIndex] = { type: 'seed', waterCount: 0, owner: 'Moi' };
+        userActions.plants++;
+        communityStats.totalPlants++;
+        
+        saveGarden();
+        renderGarden();
+        updateStats();
+        
+        await addPoints(15);
+        showToast('🌱 Tu as planté une graine ! +15 pts');
+        
+        checkLevelUp();
+    }
+    
+    async function waterPlant(index) {
+        const plot = garden[index];
+        if (plot.type === 'empty') {
+            showToast('🌱 Il n\'y a rien à arroser ici ! Plante une graine d\'abord.');
+            return;
+        }
+        
+        plot.waterCount++;
+        userActions.water++;
+        communityStats.totalWater++;
+        
+        // Faire grandir la plante
+        if (plot.waterCount >= 5 && plot.type === 'seed') plot.type = 'sprout';
+        else if (plot.waterCount >= 10 && plot.type === 'sprout') plot.type = 'tree';
+        else if (plot.waterCount >= 15 && plot.type === 'tree') plot.type = 'flower';
+        else if (plot.waterCount >= 20 && plot.type === 'flower') {
+            plot.type = 'fruit';
+            await addPoints(50);
+            showToast('🍎 Une plante a donné des fruits ! +50 pts bonus !');
+        }
+        
+        saveGarden();
+        renderGarden();
+        updateStats();
+        
+        await addPoints(5);
+        showToast('💧 +5 pts pour avoir arrosé !');
+        
+        checkLevelUp();
+    }
+    
+    async function addPoints(amount) {
+        await fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: amount })
+        });
+    }
+    
+    function updateStats() {
+        document.getElementById('totalPlants').innerText = communityStats.totalPlants;
+        document.getElementById('totalWater').innerText = communityStats.totalWater;
+        
+        const level = Math.floor(communityStats.totalPlants / 10) + 1;
+        communityStats.level = level;
+        document.getElementById('communityLevel').innerText = level;
+    }
+    
+    function checkLevelUp() {
+        const newLevel = Math.floor(communityStats.totalPlants / 10) + 1;
+        if (newLevel > communityStats.level) {
+            showToast(`🎉 Félicitations ! Le jardin passe niveau ${newLevel} ! 🎉`);
+            communityStats.level = newLevel;
+            document.getElementById('communityLevel').innerText = newLevel;
+        }
+    }
+    
+    function saveGarden() {
+        localStorage.setItem('community_garden', JSON.stringify({
+            garden: garden,
+            stats: communityStats,
+            userActions: userActions
+        }));
+    }
+    
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-6 right-6 bg-green-500 text-white px-4 py-2 rounded-xl z-50 animate-fade-in-up';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    document.getElementById('plantBtn').onclick = plantSeed;
+    
+    loadGarden();
+</script>
+{% endblock %}
+

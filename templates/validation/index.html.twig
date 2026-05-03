@@ -1,0 +1,297 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Validation professionnels{% endblock %}
+
+{% block body %}
+    <section class="single-shell">
+        <div class="panel wide-panel">
+            <p class="eyebrow">Administration</p>
+            <h1>Validation des professionnels</h1>
+
+            <section class="document-analyzer">
+                <div>
+                    <h2>Verification IA gratuite</h2>
+                    <p class="muted">Analyse locale via Tesseract ou OCR.space si une cle gratuite est configuree.</p>
+                </div>
+
+                <form
+                    method="post"
+                    action="{{ path('api_analyze_document') }}"
+                    enctype="multipart/form-data"
+                    class="document-upload-form"
+                    data-document-upload-form
+                >
+                    <input type="file" name="image" accept="image/jpeg,image/png" required>
+                    <button class="btn-primary" type="submit">Upload Document</button>
+                </form>
+
+                <div class="analysis-result" data-upload-analysis-result hidden></div>
+            </section>
+
+            {% if pendingPractitioners is empty %}
+                <p class="muted">Aucun professionnel en attente.</p>
+            {% else %}
+                <div class="review-list">
+                    {% for practitioner in pendingPractitioners %}
+                        <article class="review-item">
+                            <div>
+                                <h2>{{ practitioner.nom }}</h2>
+                                <p class="muted">{{ practitioner.email }} - {{ practitioner.role ? practitioner.role.name : 'Sans role' }}</p>
+                                <p><strong>Telephone:</strong> {{ practitioner.telephone ?: 'Non renseigne' }}</p>
+                                <p><strong>Specialisation:</strong> {{ practitioner.specialization ?: 'Non renseignee' }}</p>
+                                <p><strong>Licence:</strong> {{ practitioner.licenseNumber ?: 'Non renseignee' }}</p>
+                                <div class="document-block">
+                                    <p><strong>Document:</strong> {{ practitioner.verificationDocuments ?: 'Non fourni' }}</p>
+
+                                    {% if practitioner.verificationDocuments %}
+                                        <a href="{{ practitioner.verificationDocuments }}" target="_blank" rel="noopener noreferrer" class="document-link">
+                                            Ouvrir le document
+                                        </a>
+
+                                        <div class="document-preview">
+                                            <img
+                                                src="{{ practitioner.verificationDocuments }}"
+                                                alt="Document de verification de {{ practitioner.nom }}"
+                                                loading="lazy"
+                                            >
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                {% if practitioner.verificationDocuments %}
+                                    <form
+                                        method="post"
+                                        action="{{ path('app_validation_analyze_document', { id: practitioner.id }) }}"
+                                        class="document-analysis-form"
+                                        data-document-analysis-form
+                                    >
+                                        <input type="hidden" name="_token" value="{{ csrf_token('analyze_document_' ~ practitioner.id) }}">
+                                        <button class="btn-secondary" type="submit">Analyser le document</button>
+                                    </form>
+                                    <div class="analysis-result" data-analysis-result hidden></div>
+                                {% endif %}
+                            </div>
+
+                            <div class="review-actions">
+                                <form method="post" action="{{ path('app_validation_update', { id: practitioner.id, status: 'approved' }) }}" class="stack-sm">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('validate_' ~ practitioner.id ~ '_approved') }}">
+                                    <button class="btn-primary btn-icon btn-icon-success" type="submit" aria-label="Approuver {{ practitioner.nom }}" title="Approuver">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M20 6 9 17l-5-5"></path>
+                                        </svg>
+                                    </button>
+                                </form>
+
+                                <form method="post" action="{{ path('app_validation_update', { id: practitioner.id, status: 'rejected' }) }}" class="stack-sm">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('validate_' ~ practitioner.id ~ '_rejected') }}">
+                                    <button class="btn-secondary btn-icon btn-icon-warning" type="submit" aria-label="Laisser non verifie {{ practitioner.nom }}" title="Laisser non verifie">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M18 6 6 18"></path>
+                                            <path d="m6 6 12 12"></path>
+                                        </svg>
+                                    </button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .document-block {
+            margin-top: 1rem;
+        }
+
+        .document-analyzer {
+            display: grid;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            padding: 1rem 0;
+            border-top: 1px solid #e5edf5;
+            border-bottom: 1px solid #e5edf5;
+        }
+
+        .document-analyzer h2 {
+            margin: 0 0 0.35rem;
+            font-size: 1.15rem;
+        }
+
+        .document-upload-form,
+        .document-analysis-form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .document-upload-form input[type="file"] {
+            max-width: 100%;
+        }
+
+        .document-link {
+            display: inline-block;
+            margin-bottom: 0.75rem;
+        }
+
+        .document-preview {
+            max-width: 360px;
+            border: 1px solid #d9e2ec;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #f8fafc;
+        }
+
+        .document-preview img {
+            display: block;
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+
+        .analysis-result {
+            margin-top: 0.85rem;
+            padding: 0.9rem;
+            border: 1px solid #d9e2ec;
+            border-radius: 8px;
+            background: #f8fafc;
+        }
+
+        .analysis-result h3 {
+            margin: 0 0 0.5rem;
+            font-size: 1rem;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.6rem;
+        }
+
+        .analysis-pill {
+            display: grid;
+            gap: 0.2rem;
+            padding: 0.55rem;
+            border: 1px solid #e5edf5;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        .analysis-pill span {
+            color: #64748b;
+            font-size: 0.78rem;
+        }
+
+        .analysis-status-ACCEPTED {
+            border-color: #86efac;
+            background: #f0fdf4;
+        }
+
+        .analysis-status-REVIEW {
+            border-color: #fde68a;
+            background: #fffbeb;
+        }
+
+        .analysis-status-REJECTED {
+            border-color: #fecaca;
+            background: #fff1f2;
+        }
+
+        .ocr-preview {
+            max-height: 150px;
+            overflow: auto;
+            margin: 0.75rem 0 0;
+            white-space: pre-wrap;
+            font-size: 0.82rem;
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        (() => {
+            const escapeHtml = (value) => String(value)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+
+            const renderAnalysis = (target, payload) => {
+                const status = payload.status || 'REJECTED';
+                const missing = Array.isArray(payload.missing_elements) && payload.missing_elements.length
+                    ? payload.missing_elements.join(', ')
+                    : 'Aucun';
+                const text = payload.extracted_text ? String(payload.extracted_text).slice(0, 1200) : '';
+
+                target.hidden = false;
+                target.className = `analysis-result analysis-status-${status}`;
+                target.innerHTML = `
+                <h3>Resultat: ${escapeHtml(status)}</h3>
+                <div class="analysis-grid">
+                    <div class="analysis-pill"><span>Type</span><strong>${escapeHtml(payload.document_type || 'unknown')}</strong></div>
+                    <div class="analysis-pill"><span>Valide</span><strong>${payload.is_valid ? 'Oui' : 'Non'}</strong></div>
+                    <div class="analysis-pill"><span>Confiance</span><strong>${Math.round((Number(payload.confidence) || 0) * 100)}%</strong></div>
+                    <div class="analysis-pill"><span>OCR</span><strong>${escapeHtml(payload.ocr_engine || 'n/a')}</strong></div>
+                </div>
+                <p><strong>Elements manquants:</strong> ${escapeHtml(missing)}</p>
+                <p><strong>Raison:</strong> ${escapeHtml(payload.reason || 'Analyse terminee.')}</p>
+                ${text ? `<pre class="ocr-preview">${escapeHtml(text)}</pre>` : ''}
+            `;
+            };
+
+            const renderFailure = (target, message) => {
+                target.hidden = false;
+                target.className = 'analysis-result analysis-status-REJECTED';
+                target.innerHTML = `<h3>Analyse impossible</h3><p>${escapeHtml(message)}</p>`;
+            };
+
+            const bindAnalysisForm = (form, resultTarget) => {
+                form.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+                    resultTarget.hidden = false;
+                    resultTarget.className = 'analysis-result analysis-status-REVIEW';
+                    resultTarget.innerHTML = '<h3>Analyse en cours...</h3>';
+
+                    try {
+                        const response = await fetch(form.action, {
+                            method: 'POST',
+                            body: new FormData(form),
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        });
+                        const payload = await response.json();
+                        renderAnalysis(resultTarget, payload);
+                    } catch (error) {
+                        renderFailure(resultTarget, 'Erreur reseau ou reponse serveur invalide.');
+                    }
+                });
+            };
+
+            const initDocumentAnalysis = () => {
+                document.querySelectorAll('[data-document-analysis-form]:not([data-analysis-ready])').forEach((form) => {
+                    form.dataset.analysisReady = '1';
+                    const target = form.nextElementSibling;
+                    if (target) {
+                        bindAnalysisForm(form, target);
+                    }
+                });
+
+                const uploadForm = document.querySelector('[data-document-upload-form]:not([data-analysis-ready])');
+                const uploadResult = document.querySelector('[data-upload-analysis-result]');
+                if (uploadForm && uploadResult) {
+                    uploadForm.dataset.analysisReady = '1';
+                    bindAnalysisForm(uploadForm, uploadResult);
+                }
+            };
+
+            document.addEventListener('DOMContentLoaded', initDocumentAnalysis);
+            document.addEventListener('turbo:load', initDocumentAnalysis);
+            initDocumentAnalysis();
+        })();
+    </script>
+{% endblock %}

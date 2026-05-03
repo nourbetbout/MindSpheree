@@ -1,0 +1,94 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ post.title }} – {{ post.category.title }}{% endblock %}
+
+{% block body %}
+<div class="feed-container">
+    <a href="{{ path('app_forum_category', {id: post.category.id}) }}" class="back-link">
+        ← {{ post.category.title }}
+    </a>
+
+    <article class="post-full-card">
+        <div class="post-header">
+            <div class="post-author">
+                {% if post.author.photoUrl %}
+                    <img src="{{ asset(post.author.photoUrl) }}" alt="avatar" class="avatar-small">
+                {% else %}
+                    <span class="avatar-placeholder-small">{{ post.author.email|first|upper }}</span>
+                {% endif %}
+                <span class="author-name">{{ post.author.nom ?: post.author.email }}</span>
+                <span class="post-date">{{ post.createdAt|date('d/m/Y à H:i') }}</span>
+                {% if post.updatedAt %} <span class="edited">(modifié)</span>{% endif %}
+                {% if post.isLocked %} <span class="locked">🔒 Discussion verrouillée</span>{% endif %}
+            </div>
+        </div>
+
+        <h1 class="post-title">{{ post.title }}</h1>
+
+        {% if post.mediaName %}
+            <div class="post-media">
+                {% set extension = post.mediaName|split('.')|last|lower %}
+                {% if extension in ['jpg', 'jpeg', 'png', 'gif', 'webp'] %}
+                    <img src="{{ asset('uploads/post_media/' ~ post.mediaName) }}" alt="media" class="full-media">
+                {% elseif extension in ['mp4', 'webm', 'ogg'] %}
+                    <video class="full-media" controls preload="metadata">
+                        <source src="{{ asset('uploads/post_media/' ~ post.mediaName) }}" type="video/{{ extension }}">
+                    </video>
+                {% endif %}
+            </div>
+        {% endif %}
+
+        <div class="post-content">
+            {{ post.content|nl2br }}
+        </div>
+
+        {# Instagram‑like actions bar #}
+        <div class="post-actions">
+            {{ include('forum/_vote.html.twig', {votable: post, type: 'post'}) }}
+            <span class="comment-btn">💬 {{ post.comments|length }} commentaire(s)</span>
+        </div>
+    </article>
+
+    <section class="comments-section">
+        <h2>{{ post.comments|length }} commentaire(s)</h2>
+
+        {% if app.user and not post.isLocked %}
+            <div class="comment-form-toplevel">
+                {{ form_start(commentForm, {attr: {class: 'comment-form'}}) }}
+                    {{ form_widget(commentForm.content, {attr: {placeholder: 'Partagez votre avis...', rows: 3}}) }}
+                    <button type="submit" class="btn-primary">Commenter</button>
+                {{ form_end(commentForm) }}
+            </div>
+        {% elseif post.isLocked %}
+            <div class="notice">🔒 Cette discussion est verrouillée, vous ne pouvez plus commenter.</div>
+        {% endif %}
+
+        <div class="comments-list">
+            {% for comment in comments %}
+                {{ include('forum/_comment.html.twig', {comment: comment}) }}
+            {% else %}
+                <p class="empty">Aucun commentaire pour le moment.</p>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Reply toggle
+        document.querySelectorAll('.reply-toggle').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const form = this.nextElementSibling;
+                if (form) form.classList.toggle('hidden');
+            });
+        });
+        // Report toggle
+        document.querySelectorAll('.report-toggle').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const form = this.nextElementSibling;
+                if (form) form.classList.toggle('hidden');
+            });
+        });
+    });
+</script>
+{% endblock %}

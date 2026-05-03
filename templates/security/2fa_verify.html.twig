@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vérification 2FA{% endblock %}
+
+{% block body %}
+<section class="auth-shell">
+    <div class="panel form-panel login-panel">
+        <p class="eyebrow">Sécurité du compte</p>
+        <h1>Vérification 2FA</h1>
+        {% if local_mailer or gmail_pending or brevo_pending %}
+            <p class="muted">Mode développement actif: utilisez le code affiché ci-dessous. Il expire dans 5 minutes.</p>
+        {% else %}
+            <p class="muted">Un code à 6 chiffres vient d'être envoyé par email. Il expire dans 5 minutes.</p>
+        {% endif %}
+
+        {% if gmail_pending %}
+            <div class="flash flash-warning">
+                Gmail SMTP n'est pas encore configuré. Remplacez <strong>GMAIL_APP_PASSWORD</strong>
+                dans le fichier <strong>.env</strong> par un mot de passe d'application Google pour recevoir
+                le code dans Gmail.
+            </div>
+        {% endif %}
+
+        {% if brevo_pending %}
+            <div class="flash flash-warning">
+                Brevo n'est pas encore complet. Remplacez <strong>BREVO_SMTP_LOGIN</strong> dans
+                <strong>.env.local</strong> par le login SMTP affiché dans Brevo.
+            </div>
+        {% endif %}
+
+        {% if mail_failed %}
+            <div class="flash flash-error">
+                L'envoi Gmail a échoué. Si vous utilisez un mot de passe Gmail normal, Google peut refuser la connexion SMTP.
+                Utilisez un mot de passe d'application Google.
+            </div>
+        {% endif %}
+
+        {% if debug_otp %}
+            <div class="flash flash-warning">
+                Mode développement: code OTP de test: <strong>{{ debug_otp }}</strong>
+            </div>
+        {% endif %}
+
+        <form method="post" class="stack-md">
+            <input type="hidden" name="_token" value="{{ csrf_token('verify_2fa') }}">
+            <label for="code">Code OTP</label>
+            <input id="code" name="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autofocus>
+            <button class="btn-primary" type="submit">Valider la connexion</button>
+        </form>
+
+        <form method="post" action="{{ path('app_2fa_resend') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('resend_2fa') }}">
+            <button class="btn-secondary" type="submit">Renvoyer un code</button>
+        </form>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des catégories – Admin{% endblock %}
+
+{% block body %}
+<h1>Catégories du forum</h1>
+<a href="{{ path('app_admin_forum_category_new') }}" class="btn-primary">Nouvelle catégorie</a>
+
+<ul>
+    {% for category in categories %}
+        <li>
+            {{ category.title }}
+            <a href="{{ path('app_forum_category', {id: category.id}) }}">Voir</a>
+        </li>
+    {% else %}
+        <li>Aucune catégorie</li>
+    {% endfor %}
+</ul>
+{% endblock %}

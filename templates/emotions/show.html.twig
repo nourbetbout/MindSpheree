@@ -1,0 +1,154 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Detail emotion - MindSphere{% endblock %}
+
+{% block body %}
+<section class="emotion-detail-shell">
+    <div class="panel">
+        <p class="eyebrow">Suivi emotionnel</p>
+        <h1>Detail de l'entree</h1>
+        <p class="muted">{{ emotion.date|date('d/m/Y H:i') }}</p>
+
+        <div class="badge-row">
+            <span class="badge badge-humeur">Humeur {{ emotion.humeur }}/10</span>
+            <span class="badge badge-stress">Stress {{ emotion.stress }}/10</span>
+            <span class="badge badge-sommeil">Sommeil {{ emotion.sommeil }}/10</span>
+        </div>
+
+        <div class="notes-block">
+            <h2>Notes</h2>
+            <p>{{ emotion.notes ?: 'Aucune note ajoutee.' }}</p>
+        </div>
+
+        <div class="actions">
+            <a href="{{ path('app_emotion_index') }}" class="btn-secondary">Retour</a>
+            <form method="post" action="{{ path('app_emotion_delete', {'id': emotion.id}) }}" onsubmit="return confirm('Supprimer cette entree ?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete_emotion_' ~ emotion.id) }}">
+                <button type="submit" class="btn-danger">Supprimer</button>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .emotion-detail-shell {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 2rem 1rem 3rem;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 22px;
+            box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+            padding: 2rem;
+        }
+
+        .eyebrow {
+            margin: 0 0 0.5rem;
+            color: #0f766e;
+            text-transform: uppercase;
+            letter-spacing: 0.16em;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        h1, h2 {
+            margin: 0;
+            color: #0f172a;
+        }
+
+        .muted {
+            color: #64748b;
+            margin: 0.75rem 0 1.2rem;
+        }
+
+        .badge-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .badge {
+            border-radius: 999px;
+            padding: 0.45rem 0.8rem;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .badge-humeur {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-stress {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-sommeil {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .notes-block {
+            padding: 1rem 1.1rem;
+            border-radius: 16px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+        }
+
+        .notes-block p {
+            margin: 0.75rem 0 0;
+            color: #334155;
+            line-height: 1.7;
+        }
+
+        .actions {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .actions form {
+            margin: 0;
+        }
+
+        .btn-secondary,
+        .btn-danger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.85rem 1.3rem;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .btn-danger {
+            background: #b91c1c;
+            color: #fff;
+        }
+
+        @media (max-width: 640px) {
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+        }
+    </style>
+{% endblock %}

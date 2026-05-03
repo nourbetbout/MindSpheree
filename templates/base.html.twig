@@ -1,0 +1,923 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <title>{% block title %}MindSphere{% endblock %}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        {% block stylesheets %}
+            <link rel="preload" href="{{ asset('styles/app.css') }}" as="style">
+            <link rel="stylesheet" href="{{ asset('styles/app.css') }}" data-turbo-track="reload">
+            {# Add any existing stylesheet links or keep empty #}
+            <style>
+                /* ---- Forum Redditâ€‘style CSS (inlined) ---- */
+                .category-grid {
+                    display: grid;
+                    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+                    gap: 1.2rem;
+                    margin-top: 1.5rem;
+                }
+                .category-card {
+                    display: flex;
+                    gap: 1rem;
+                    background: rgba(255,255,255,0.05);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 12px;
+                    padding: 1.2rem;
+                    text-decoration: none;
+                    color: inherit;
+                    transition: background 0.2s;
+                }
+                .category-card:hover {
+                    background: rgba(255,255,255,0.1);
+                }
+                .category-icon .icon-circle {
+                    width: 48px; height: 48px;
+                    background: rgba(255,255,255,0.15);
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: bold;
+                    font-size: 1.2rem;
+                }
+                .category-info h2 { margin: 0; font-size: 1.2rem; }
+                .category-desc { font-size: 0.85rem; opacity: 0.8; margin: 0.3rem 0; }
+                .category-meta { font-size: 0.8rem; display: flex; gap: 1rem; opacity: 0.7; }
+
+                /* Post row (category page) */
+                .post-row {
+                    display: flex;
+                    align-items: flex-start;
+                    gap: 0.8rem;
+                    padding: 1rem 0;
+                    border-bottom: 1px solid rgba(255,255,255,0.1);
+                }
+                .vote-col {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    min-width: 40px;
+                }
+                .post-thumbnail .avatar {
+                    width: 36px; height: 36px;
+                    border-radius: 50%;
+                    object-fit: cover;
+                }
+                .avatar-placeholder, .avatar-placeholder-small, .avatar-placeholder-tiny {
+                    background: rgba(255,255,255,0.2);
+                    border-radius: 50%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-weight: bold;
+                    text-transform: uppercase;
+                }
+                .avatar-placeholder { width: 36px; height: 36px; }
+                .avatar-placeholder-small { width: 24px; height: 24px; font-size: 0.7rem; }
+                .avatar-placeholder-tiny { width: 20px; height: 20px; font-size: 0.6rem; }
+                .post-details { flex: 1; }
+                .post-title { font-size: 1.1rem; margin: 0 0 0.2rem; }
+                .post-title a { color: inherit; text-decoration: none; }
+                .post-meta { font-size: 0.8rem; opacity: 0.7; }
+                .post-footer { margin-top: 0.4rem; font-size: 0.8rem; opacity: 0.8; display: flex; gap: 1rem; }
+
+                /* Vote widget */
+                .vote-widget { display: flex; flex-direction: column; align-items: center; }
+                .vote-arrow {
+                    background: none; border: none; color: rgba(255,255,255,0.7);
+                    cursor: pointer; font-size: 0.8rem; padding: 0;
+                }
+                .vote-arrow:hover { color: white; }
+                .vote-score { font-size: 0.9rem; font-weight: bold; margin: 2px 0; }
+
+                /* Post detail */
+                .post-full { display: flex; gap: 1rem; margin-bottom: 2rem; }
+                .post-body { flex: 1; }
+                .post-content { margin: 1rem 0; line-height: 1.6; }
+
+                /* Comments */
+                .comments-section { margin-top: 2rem; }
+                .comment { display: flex; gap: 0.8rem; margin: 1rem 0; }
+                .comment-vote { min-width: 40px; }
+                .comment-body { flex: 1; }
+                .comment-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; margin-bottom: 0.3rem; }
+                .comment-content { margin: 0.3rem 0; }
+                .reply-toggle {
+                    background: none; border: none; color: rgba(255,255,255,0.6);
+                    cursor: pointer; font-size: 0.8rem; padding: 0; margin-right: 0.5rem;
+                }
+                .reply-toggle:hover { color: white; }
+                .reply-form { margin-top: 0.5rem; }
+                .reply-form textarea {
+                    width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2);
+                    color: white; border-radius: 6px; padding: 0.5rem;
+                }
+                .btn-small {
+                    background: rgba(255,255,255,0.15); border: none; color: white;
+                    border-radius: 6px; padding: 0.3rem 0.8rem; margin-top: 0.3rem; cursor: pointer;
+                }
+                .hidden { display: none; }
+                .report-toggle {
+                    background: none;
+                    border: none;
+                    color: #ff9800;
+                    cursor: pointer;
+                    font-size: 1.2rem;
+                    margin-left: 0.5rem;
+                }
+                .report-toggle:hover { color: #ff5722; }
+
+                /* Sorting tabs */
+                .sort-tabs { display: flex; gap: 0.5rem; margin: 1rem 0; }
+                .sort-tabs .tab {
+                    padding: 0.4rem 1rem; background: rgba(255,255,255,0.1);
+                    border-radius: 20px; text-decoration: none; color: white; font-size: 0.85rem;
+                }
+                .sort-tabs .tab.active { background: rgba(255,255,255,0.3); }
+
+                /* Empty states */
+                .empty-state { text-align: center; padding: 2rem; opacity: 0.7; }
+
+                /* Centered forum feed */
+                .feed-container {
+                    max-width: 700px;
+                    margin: 0 auto;
+                    padding: 1rem;
+                }
+                .feed-header { margin-bottom: 1.5rem; }
+                .feed-title { font-size: 1.8rem; margin: 0.5rem 0 0.2rem; }
+                .feed-description { opacity: 0.8; margin-bottom: 1rem; }
+                .post-feed { display: flex; flex-direction: column; gap: 1rem; }
+                .post-card,
+                .post-full-card {
+                    background: rgba(255,255,255,0.05);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 12px;
+                    padding: 1rem;
+                }
+                .post-card { display: flex; gap: 0.8rem; transition: background 0.2s; }
+                .post-card:hover { background: rgba(255,255,255,0.08); }
+                .post-main { flex: 1; min-width: 0; }
+                .post-header { margin-bottom: 0.3rem; }
+                .post-author {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    font-size: 0.85rem;
+                    opacity: 0.8;
+                }
+                .post-author .avatar-small,
+                .post-author .avatar-placeholder-small {
+                    width: 24px;
+                    height: 24px;
+                    border-radius: 50%;
+                    object-fit: cover;
+                }
+                .author-name { font-weight: 600; color: #fff; }
+                .post-date { margin-left: auto; font-size: 0.75rem; }
+                .post-media-thumb,
+                .post-media { margin: 0.5rem 0; max-width: 100%; border-radius: 8px; overflow: hidden; }
+                .thumb-img,
+                .thumb-video,
+                .full-media {
+                    max-width: 100%;
+                    width: 100%;
+                    object-fit: cover;
+                    border-radius: 8px;
+                }
+                .thumb-img,
+                .thumb-video { max-height: 300px; }
+                .thumb-video { background: #000; }
+                .post-excerpt {
+                    font-size: 0.9rem;
+                    color: rgba(255,255,255,0.75);
+                    margin: 0.5rem 0;
+                    line-height: 1.4;
+                }
+                .post-actions {
+                    display: flex;
+                    align-items: center;
+                    gap: 1rem;
+                    margin-top: 0.8rem;
+                    padding-top: 0.6rem;
+                    border-top: 1px solid rgba(255,255,255,0.1);
+                }
+                .comment-btn {
+                    background: none;
+                    border: none;
+                    color: rgba(255,255,255,0.6);
+                    font-size: 0.9rem;
+                    cursor: pointer;
+                    text-decoration: none;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.3rem;
+                    transition: color 0.15s;
+                }
+                .comment-btn:hover { color: white; }
+                .vote-btn {
+                    background: none;
+                    border: 2px solid transparent;
+                    border-radius: 8px;
+                    padding: 4px 6px;
+                    cursor: pointer;
+                    color: rgba(255,255,255,0.6);
+                    transition: all 0.15s ease;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .vote-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+                .vote-btn.active { border-color: currentColor; color: white; }
+                .like-btn.active {
+                    color: #ff4d6d;
+                    border-color: #ff4d6d;
+                    background: rgba(255,77,109,0.2);
+                }
+                .dislike-btn.active {
+                    color: #6c757d;
+                    border-color: #6c757d;
+                    background: rgba(108,117,125,0.15);
+                }
+                .vote-icon { width: 18px; height: 18px; }
+                .vote-widget-inline { display: flex; align-items: center; gap: 0.4rem; }
+                .vote-widget-inline .vote-score {
+                    font-size: 0.85rem;
+                    font-weight: bold;
+                    min-width: 20px;
+                    text-align: center;
+                }
+
+                .navbar-notification-shortcut {
+                    display: flex;
+                    justify-content: center;
+                    margin: 0.35rem 0 1rem;
+                    position: relative;
+                }
+
+                .navbar-notification-bell {
+                    position: relative;
+                    width: 46px;
+                    height: 46px;
+                    padding: 0;
+                    border-radius: 999px;
+                    display: grid;
+                    place-items: center;
+                    background: rgba(255, 255, 255, 0.14);
+                    border: 1px solid rgba(255, 255, 255, 0.22);
+                    color: inherit;
+                    cursor: pointer;
+                    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.16);
+                }
+
+                .navbar-notification-dropdown {
+                    position: absolute;
+                    top: calc(100% + 0.65rem);
+                    left: 50%;
+                    width: min(340px, calc(100vw - 2rem));
+                    max-height: min(520px, calc(100vh - 7rem));
+                    overflow-y: auto;
+                    transform: translateX(-50%) translateY(-6px);
+                    opacity: 0;
+                    pointer-events: none;
+                    border-radius: 14px;
+                    background: rgba(255, 255, 255, 0.98);
+                    border: 1px solid #dfe9ec;
+                    box-shadow: 0 22px 55px rgba(15, 55, 63, 0.18);
+                    padding: 0.85rem;
+                    z-index: 1000;
+                    transition: opacity 0.18s ease, transform 0.18s ease;
+                }
+
+                .navbar-notification-dropdown::before {
+                    content: '';
+                    position: absolute;
+                    top: -8px;
+                    left: 50%;
+                    width: 16px;
+                    height: 16px;
+                    transform: translateX(-50%) rotate(45deg);
+                    background: #fff;
+                    border-left: 1px solid #dfe9ec;
+                    border-top: 1px solid #dfe9ec;
+                }
+
+                .navbar-notification-shortcut:hover .navbar-notification-dropdown,
+                .navbar-notification-shortcut:focus-within .navbar-notification-dropdown {
+                    opacity: 1;
+                    pointer-events: auto;
+                    transform: translateX(-50%) translateY(0);
+                }
+
+                .navbar-notification-dropdown-title {
+                    font-weight: 700;
+                    margin: 0.15rem 0.35rem 0.7rem;
+                    color: #0d2741;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 0.75rem;
+                }
+
+                .navbar-notification-title-count {
+                    display: inline-flex;
+                    margin-left: 0.4rem;
+                    padding: 0.15rem 0.45rem;
+                    border-radius: 999px;
+                    background: #ef4444;
+                    color: #fff;
+                    font-size: 0.72rem;
+                    white-space: nowrap;
+                }
+
+                .navbar-notification-item {
+                    display: block;
+                    padding: 0.85rem;
+                    border-radius: 12px;
+                    color: #102a43;
+                    text-decoration: none;
+                    background: #f8fbfb;
+                    border: 1px solid #e5eef0;
+                    margin-bottom: 0.55rem;
+                    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+                }
+
+                .navbar-notification-item:hover {
+                    transform: translateY(-1px);
+                    background: #ffffff;
+                    border-color: #9eddd1;
+                }
+
+                .navbar-notification-item.unread {
+                    border-left: 4px solid #f59e0b;
+                    background: #fff7ed;
+                }
+
+                .navbar-notification-item.crisis-alert {
+                    border-left-color: #ef4444;
+                    background: #fef2f2;
+                }
+
+                .navbar-notification-item strong,
+                .navbar-notification-item span {
+                    display: block;
+                }
+
+                .navbar-notification-item span {
+                    font-size: 0.82rem;
+                    color: #526b86;
+                    margin-top: 0.2rem;
+                    line-height: 1.35;
+                }
+
+                .navbar-notification-empty {
+                    padding: 0.8rem;
+                    color: #526b86;
+                    font-size: 0.9rem;
+                    background: #f8fbfb;
+                    border-radius: 12px;
+                }
+
+                .navbar-notification-bell-icon {
+                    font-size: 1.45rem;
+                    line-height: 1;
+                    transform-origin: 50% 0;
+                }
+
+                .navbar-notification-bell.has-unread .navbar-notification-bell-icon {
+                    animation: navbarBellRing 1.2s ease-in-out infinite;
+                }
+
+                .navbar-notification-bell.has-unread::after {
+                    content: '';
+                    position: absolute;
+                    inset: -5px;
+                    border-radius: inherit;
+                    border: 2px solid rgba(255, 152, 0, 0.38);
+                    animation: navbarBellPulse 1.6s ease-out infinite;
+                }
+
+                .navbar-notification-count {
+                    position: absolute;
+                    top: -6px;
+                    right: -6px;
+                    min-width: 21px;
+                    height: 21px;
+                    padding: 0 0.35rem;
+                    border-radius: 999px;
+                    background: #ef4444;
+                    color: #fff;
+                    font-size: 0.72rem;
+                    font-weight: 700;
+                    display: grid;
+                    place-items: center;
+                    z-index: 1;
+                }
+
+                @keyframes navbarBellRing {
+                    0%, 100% { transform: rotate(0deg); }
+                    15% { transform: rotate(14deg); }
+                    30% { transform: rotate(-12deg); }
+                    45% { transform: rotate(8deg); }
+                    60% { transform: rotate(-5deg); }
+                    75% { transform: rotate(2deg); }
+                }
+
+                @keyframes navbarBellPulse {
+                    0% { opacity: 0.7; transform: scale(0.85); }
+                    100% { opacity: 0; transform: scale(1.25); }
+                }
+
+                .global-notification-alert {
+                    position: fixed;
+                    top: 1.25rem;
+                    right: 1.25rem;
+                    z-index: 3000;
+                    width: min(390px, calc(100vw - 2rem));
+                    display: grid;
+                    grid-template-columns: 54px minmax(0, 1fr) auto;
+                    gap: 0.85rem;
+                    align-items: center;
+                    padding: 1rem;
+                    border-radius: 16px;
+                    background: #fff;
+                    color: #102a43;
+                    border: 1px solid #fecdd3;
+                    box-shadow: 0 24px 70px rgba(190, 18, 60, 0.22);
+                    opacity: 0;
+                    pointer-events: none;
+                    transform: translateY(-12px);
+                    transition: opacity 0.2s ease, transform 0.2s ease;
+                }
+
+                .global-notification-alert.is-visible {
+                    opacity: 1;
+                    pointer-events: auto;
+                    transform: translateY(0);
+                }
+
+                .global-notification-alert-icon {
+                    width: 54px;
+                    height: 54px;
+                    border-radius: 999px;
+                    display: grid;
+                    place-items: center;
+                    background: #ffe4e6;
+                    color: #e11d48;
+                    font-size: 1.5rem;
+                    animation: globalNotifPulse 1.1s ease-in-out infinite;
+                }
+
+                .global-notification-alert strong,
+                .global-notification-alert span {
+                    display: block;
+                }
+
+                .global-notification-alert strong {
+                    color: #9f1239;
+                    margin-bottom: 0.25rem;
+                }
+
+                .global-notification-alert span {
+                    color: #526b86;
+                    line-height: 1.35;
+                    font-size: 0.92rem;
+                }
+
+                .global-notification-alert button {
+                    border: 0;
+                    background: #f8fafc;
+                    color: #64748b;
+                    width: 32px;
+                    height: 32px;
+                    border-radius: 999px;
+                    cursor: pointer;
+                    font-weight: 900;
+                }
+
+                @keyframes globalNotifPulse {
+                    0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.34); }
+                    70% { box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
+                    100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+                }
+
+                .ms-language {
+                    gap: 0.4rem;
+                }
+            </style>
+        {% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body class="{{ app.user ? 'ms-authenticated' : 'ms-guest' }}">
+        <iframe name="vote-frame" id="vote-frame" style="display:none;"></iframe>
+        {% if app.user %}
+            <div class="global-notification-alert" data-global-notification-alert role="status" aria-live="polite">
+                <div class="global-notification-alert-icon" aria-hidden="true">🔔</div>
+                <div>
+                    <strong data-global-notification-title>Nouvelle notification</strong>
+                    <span data-global-notification-message>Vous avez une notification non lue.</span>
+                </div>
+                <button type="button" data-global-notification-close aria-label="Masquer la notification">×</button>
+            </div>
+        {% endif %}
+        {% set renderedBody %}
+            {% block body %}{% endblock %}
+        {% endset %}
+        <div class="ambient ambient-one"></div>
+        <div class="ambient ambient-two"></div>
+        <div class="ambient ambient-three"></div>
+
+        {% if app.user %}
+            {% set currentRoute = app.request.attributes.get('_route') %}
+            <div class="ms-app">
+                <aside class="ms-sidebar" aria-label="Navigation principale">
+                    <a href="{{ path('app_home') }}" class="ms-brand">
+                        <span class="ms-brand-icon" aria-hidden="true">
+                            <svg viewBox="0 0 48 48" focusable="false">
+                                <path d="M18 6c-5 1-8 5-8 10 0 2 1 4 2 5-4 2-6 5-6 9 0 6 5 10 11 10 2 0 4-1 6-2V8c-1-1-3-2-5-2Z"></path>
+                                <path d="M30 6c5 1 8 5 8 10 0 2-1 4-2 5 4 2 6 5 6 9 0 6-5 10-11 10-2 0-4-1-6-2V8c1-1 3-2 5-2Z"></path>
+                                <path d="M17 17h6M17 26h6M31 17h-6M31 26h-6M24 8v30"></path>
+                            </svg>
+                        </span>
+                        <span>
+                            <strong>MindSphere</strong>
+                            <small>Votre bien-être, notre priorité</small>
+                        </span>
+                    </a>
+
+                    <nav class="ms-nav">
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a class="{{ currentRoute in ['app_home', 'app_dashboard'] ? 'active' : '' }}" href="{{ path('app_home') }}"><span>⌂</span>Dashboard</a>
+                            <a class="{{ currentRoute == 'app_profile' ? 'active' : '' }}" href="{{ path('app_profile') }}"><span>⚙</span>Profil</a>
+                            <a class="{{ currentRoute starts with 'app_forum' ? 'active' : '' }}" href="{{ path('app_forum_index') }}"><span>☷</span>Forum</a>
+                            <a class="{{ currentRoute == 'app_guide' ? 'active' : '' }}" href="{{ path('app_guide') }}"><span>?</span>Guide</a>
+                            <a class="{{ currentRoute starts with 'app_consultation' ? 'active' : '' }}" href="{{ path('app_consultation_historique') }}"><span>□</span>Consultations</a>
+                            <a class="{{ currentRoute starts with 'app_admin_user' ? 'active' : '' }}" href="{{ path('app_admin_user_index') }}"><span>◇</span>Utilisateurs</a>
+                            <a class="{{ currentRoute starts with 'app_admin_security' ? 'active' : '' }}" href="{{ path('app_admin_security_dashboard') }}"><span>▧</span>Sécurité</a>
+                            <a class="{{ currentRoute starts with 'app_validation' ? 'active' : '' }}" href="{{ path('app_validation_index') }}"><span>✓</span>Validations</a>
+                            <a class="{{ currentRoute == 'app_ai_praticien_rapports' ? 'active' : '' }}" href="{{ path('app_ai_praticien_rapports') }}"><span>▥</span>Rapports IA patients</a>
+                            <a class="{{ currentRoute starts with 'app_ai_quiz' ? 'active' : '' }}" href="{{ path('app_ai_quiz_management') }}"><span>▦</span>Gestion quiz IA</a>
+                            <a class="{{ currentRoute starts with 'app_pharmacy' ? 'active' : '' }}" href="{{ path('app_pharmacy_index') }}"><span>✚</span>Pharmacie</a>
+                            <a class="{{ currentRoute == 'app_admin_gamification' ? 'active' : '' }}" href="{{ path('app_admin_gamification') }}"><span>◆</span>Gamification admin</a>
+                            <a class="{{ currentRoute starts with 'app_admin_forum_categories' ? 'active' : '' }}" href="{{ path('app_admin_forum_categories') }}"><span>☰</span>Catégories Forum</a>
+                            <a class="{{ currentRoute starts with 'app_admin_forum_reports' ? 'active' : '' }}" href="{{ path('app_admin_forum_reports') }}"><span>!</span>Signalements</a>
+                        {% elseif is_granted('ROLE_PHARMACIST') %}
+                            <a class="{{ currentRoute == 'app_profile' ? 'active' : '' }}" href="{{ path('app_profile') }}"><span>⚙</span>Profil</a>
+                            <a class="{{ currentRoute starts with 'app_pharmacy' ? 'active' : '' }}" href="{{ path('app_pharmacy_index') }}"><span>✚</span>Pharmacie</a>
+                            <a class="{{ currentRoute == 'app_guide' ? 'active' : '' }}" href="{{ path('app_guide') }}"><span>?</span>Guide</a>
+                        {% else %}
+                            <a class="{{ currentRoute in ['app_home', 'app_dashboard'] ? 'active' : '' }}" href="{{ path('app_home') }}"><span>⌂</span>Dashboard</a>
+                            <a class="{{ currentRoute == 'app_profile' ? 'active' : '' }}" href="{{ path('app_profile') }}"><span>⚙</span>Profil</a>
+                            <a class="{{ currentRoute starts with 'app_forum' ? 'active' : '' }}" href="{{ path('app_forum_index') }}"><span>☷</span>Forum</a>
+                            <a class="{{ currentRoute == 'app_guide' ? 'active' : '' }}" href="{{ path('app_guide') }}"><span>?</span>Guide</a>
+
+                            {% if not is_granted('ROLE_PRACTITIONER') %}
+                                <a class="{{ currentRoute starts with 'app_emotion' ? 'active' : '' }}" href="{{ path('app_emotion_index') }}"><span>☻</span>Mes émotions</a>
+                                <a class="{{ currentRoute starts with 'app_historique' ? 'active' : '' }}" href="{{ path('app_historique_index') }}"><span>↗</span>Historique</a>
+                                <a class="{{ currentRoute == 'app_ai_questionnaire' ? 'active' : '' }}" href="{{ path('app_ai_questionnaire') }}"><span>✦</span>Pré-consultation IA</a>
+                                <a class="{{ currentRoute == 'app_ai_historique' ? 'active' : '' }}" href="{{ path('app_ai_historique') }}"><span>◷</span>Historique IA</a>
+                                <a class="{{ currentRoute == 'app_consultation_rendezvous_index' ? 'active' : '' }}" href="{{ path('app_consultation_rendezvous_index') }}"><span>▤</span>Rendez-vous</a>
+                                <a class="{{ currentRoute == 'app_consultation_messages' or currentRoute starts with 'app_consultation_message' ? 'active' : '' }}" href="{{ path('app_consultation_messages') }}"><span>▣</span>Messages</a>
+                                <a class="{{ currentRoute starts with 'app_pharmacy' ? 'active' : '' }}" href="{{ path('app_pharmacy_index') }}"><span>✚</span>Pharmacie</a>
+                                <a class="{{ currentRoute == 'app_gamification' ? 'active' : '' }}" href="{{ path('app_gamification') }}"><span>◆</span>Gamification</a>
+                            {% endif %}
+
+                            <a class="{{ currentRoute == 'app_consultation_historique' ? 'active' : '' }}" href="{{ path('app_consultation_historique') }}"><span>□</span>Consultations</a>
+
+                            {% if is_granted('ROLE_PRACTITIONER') %}
+                                <a class="{{ currentRoute == 'app_consultation_messages' or currentRoute starts with 'app_consultation_message' ? 'active' : '' }}" href="{{ path('app_consultation_messages') }}"><span>▣</span>Messages</a>
+                                <a class="{{ currentRoute == 'app_consultation_praticien_rendezvous' ? 'active' : '' }}" href="{{ path('app_consultation_praticien_rendezvous') }}"><span>▤</span>Agenda praticien</a>
+                                <a class="{{ currentRoute == 'app_consultation_praticien_list' ? 'active' : '' }}" href="{{ path('app_consultation_praticien_list') }}"><span>☷</span>Suivi praticien</a>
+                                <a class="{{ currentRoute == 'app_practitioner_gamification' ? 'active' : '' }}" href="{{ path('app_practitioner_gamification') }}"><span>◆</span>Gamification patients</a>
+                                <a class="{{ currentRoute == 'app_ai_praticien_rapports' ? 'active' : '' }}" href="{{ path('app_ai_praticien_rapports') }}"><span>▥</span>Rapports IA patients</a>
+                                <a class="{{ currentRoute starts with 'app_ai_quiz' ? 'active' : '' }}" href="{{ path('app_ai_quiz_management') }}"><span>▦</span>Gestion quiz IA</a>
+                                <a class="{{ currentRoute starts with 'app_pharmacy' ? 'active' : '' }}" href="{{ path('app_pharmacy_index') }}"><span>✚</span>Pharmacie</a>
+                            {% endif %}
+                        {% endif %}
+                        <a class="ms-nav-logout" href="{{ path('app_logout') }}"><span>↪</span>Déconnexion</a>
+                    </nav>
+
+                    <div class="ms-language">
+                        <span>FR</span>
+                    </div>
+
+                    <div class="ms-help-card">
+                        <div class="ms-help-visual" aria-hidden="true"></div>
+                        <strong>Besoin d’aide immédiate ?</strong>
+                        <p>Si vous traversez une période difficile, vous n’êtes pas seul.</p>
+                        <a href="{{ path('app_public_reports_index') }}">Voir les ressources d’aide <span>→</span></a>
+                    </div>
+                </aside>
+
+                <div class="ms-main-wrap">
+                    <header class="ms-topbar">
+                        <form class="ms-search" action="{{ path('app_forum_search') }}" method="get">
+                            <span aria-hidden="true">⌕</span>
+                            <input type="search" name="q" placeholder="Rechercher..." aria-label="Rechercher">
+                            <kbd>⌘K</kbd>
+                        </form>
+
+                        <div class="ms-top-actions">
+                            {{ render(controller('App\\Controller\\NotificationDropdownController')) }}
+                            <a class="ms-action-button" href="{{ path('app_consultation_messages') }}" aria-label="Messages">▣</a>
+                            <a class="ms-user-chip" href="{{ path('app_profile') }}">
+                                {% if app.user.photoUrl %}
+                                    <img src="{{ asset(app.user.photoUrl) }}" alt="">
+                                {% else %}
+                                    <span>{{ app.user.nom ? app.user.nom|first|upper : 'U' }}</span>
+                                {% endif %}
+                                <strong>{{ app.user.nom ?: app.user.email }}</strong>
+                                <small>{{ app.user.role ? app.user.role.name|replace({'ROLE_': ''})|title : 'Patient' }}</small>
+                            </a>
+                        </div>
+                    </header>
+
+                    <section class="ms-hero-strip">
+                        <div>
+                            <h1>Bienvenue, {{ app.user.nom ?: 'MindSphere' }}</h1>
+                            <p>Nous sommes heureux de vous revoir. Prenez soin de vous aujourd’hui.</p>
+                        </div>
+                    </section>
+
+                    <main class="page-content ms-content">
+                        {% for label, messages in app.flashes %}
+                            {% for message in messages %}
+                                <div class="flash flash-{{ label }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endfor %}
+
+                        {{ renderedBody|raw }}
+                    </main>
+                </div>
+
+                <aside class="ms-right-rail" aria-label="Résumé bien-être">
+                    <section class="ms-side-card ms-steps-card">
+                        <h2>Votre parcours <small>مسارك</small></h2>
+                        <ol>
+                            <li><span>1</span><strong>Choisissez un thème</strong><p>Sélectionnez le sujet qui correspond le mieux à votre état actuel.</p></li>
+                            <li><span>2</span><strong>Répondez aux questions</strong><p>Répondez honnêtement pour obtenir une analyse plus précise.</p></li>
+                            <li><span>3</span><strong>Analyse IA sécurisée</strong><p>Notre IA analyse vos réponses de manière scientifique et sécurisée.</p></li>
+                            <li><span>4</span><strong>Rapport pour votre spécialiste</strong><p>Un résumé est généré pour préparer votre consultation.</p></li>
+                        </ol>
+                    </section>
+
+                    <section class="ms-side-card ms-wellness-card">
+                        <h2>Conseil bien-être du jour</h2>
+                        <small>نصيحة العافية لليوم</small>
+                        <p>Respirez profondément. Vous faites de votre mieux, et c’est déjà beaucoup.</p>
+                    </section>
+
+                    <section class="ms-side-card ms-tunisia-card">
+                        <strong>MindSphere Tunisie</strong>
+                        <p>Une plateforme tunisienne dédiée à votre santé mentale et à votre bien-être.</p>
+                        <span>بناء في تونس من أجل رفاهيتك</span>
+                    </section>
+                </aside>
+            </div>
+        {% else %}
+            <div class="page-shell ms-public-shell">
+                <header class="topbar">
+                    <a href="{{ path('app_home') }}" class="brand">
+                        <span class="brand-mark">MS</span>
+                        <span>MindSphere</span>
+                    </a>
+                    <nav class="nav-links">
+                        <a href="{{ path('app_guide') }}">Guide</a>
+                        <a href="{{ path('app_login') }}">Se connecter</a>
+                        <a href="{{ path('app_register') }}">Créer un compte</a>
+                    </nav>
+                </header>
+
+                <main class="page-content">
+                    {% for label, messages in app.flashes %}
+                        {% for message in messages %}
+                            <div class="flash flash-{{ label }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endfor %}
+
+                    {{ renderedBody|raw }}
+                </main>
+            </div>
+        {% endif %}
+        <script data-turbo-track="reload">
+            function updateVoteWidget(widgetId, html) {
+                var el = document.getElementById(widgetId);
+                if (el) {
+                    el.outerHTML = html;
+                }
+            }
+
+            (() => {
+                {% if app.user %}
+                const initGlobalNotifications = () => {
+                    const alert = document.querySelector('[data-global-notification-alert]');
+                    const titleNode = document.querySelector('[data-global-notification-title]');
+                    const messageNode = document.querySelector('[data-global-notification-message]');
+                    const closeButton = document.querySelector('[data-global-notification-close]');
+                    const userId = {{ app.user.id|default(0) }};
+
+                    if (!alert || alert.dataset.globalNotificationsReady === '1' || !userId) {
+                        return;
+                    }
+
+                    alert.dataset.globalNotificationsReady = '1';
+
+                    let audioUnlocked = false;
+                    let hideTimer = null;
+                    const storageKey = `mindsphere_global_last_notification_${userId}`;
+                    let lastSeenId = Number(localStorage.getItem(storageKey) || 0) || null;
+
+                    const unlockAudio = () => {
+                        audioUnlocked = true;
+                        document.removeEventListener('click', unlockAudio);
+                        document.removeEventListener('keydown', unlockAudio);
+                    };
+
+                    const playSound = () => {
+                        if (!audioUnlocked || (!window.AudioContext && !window.webkitAudioContext)) {
+                            return;
+                        }
+
+                        try {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            const context = new AudioCtx();
+                            const gain = context.createGain();
+                            gain.gain.setValueAtTime(0.001, context.currentTime);
+                            gain.gain.exponentialRampToValueAtTime(0.16, context.currentTime + 0.02);
+                            gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.6);
+                            gain.connect(context.destination);
+
+                            [760, 980].forEach((frequency, index) => {
+                                const oscillator = context.createOscillator();
+                                oscillator.type = 'sine';
+                                oscillator.frequency.value = frequency;
+                                oscillator.connect(gain);
+                                oscillator.start(context.currentTime + index * 0.14);
+                                oscillator.stop(context.currentTime + 0.2 + index * 0.14);
+                            });
+
+                            window.setTimeout(() => context.close(), 900);
+                        } catch (error) {}
+                    };
+
+                    const showAlert = (notification, withSound) => {
+                        titleNode.textContent = notification.title || 'Nouvelle notification';
+                        messageNode.textContent = notification.message || 'Vous avez une notification non lue.';
+                        alert.classList.add('is-visible');
+                        document.querySelectorAll('.navbar-notification-bell').forEach((bell) => {
+                            bell.classList.add('has-unread');
+                        });
+
+                        if (withSound) {
+                            playSound();
+                        }
+
+                        window.clearTimeout(hideTimer);
+                        hideTimer = window.setTimeout(() => {
+                            alert.classList.remove('is-visible');
+                        }, 7500);
+                    };
+
+                    const applyNotifications = (notifications, initial) => {
+                        if (!Array.isArray(notifications)) {
+                            return;
+                        }
+
+                        const unread = notifications.filter((notification) => !notification.read);
+                        const latestUnread = unread[0];
+
+                        if (!latestUnread || !latestUnread.id) {
+                            return;
+                        }
+
+                        const latestId = Number(latestUnread.id);
+
+                        if (lastSeenId === null) {
+                            lastSeenId = latestId;
+                            localStorage.setItem(storageKey, String(latestId));
+                            showAlert(latestUnread, false);
+                            return;
+                        }
+
+                        if (latestId > lastSeenId) {
+                            lastSeenId = latestId;
+                            localStorage.setItem(storageKey, String(latestId));
+                            showAlert(latestUnread, !initial);
+                        } else if (initial) {
+                            showAlert(latestUnread, false);
+                        }
+                    };
+
+                    const fetchNotifications = (initial = false) => {
+                        fetch(`/api/notifications?userId=${userId}`, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        })
+                            .then((response) => response.ok ? response.json() : [])
+                            .then((notifications) => applyNotifications(notifications, initial))
+                            .catch(() => {});
+                    };
+
+                    closeButton?.addEventListener('click', () => {
+                        alert.classList.remove('is-visible');
+                    });
+
+                    alert.addEventListener('click', (event) => {
+                        if (event.target.closest('button')) {
+                            return;
+                        }
+
+                        window.location.href = '{{ path('app_dashboard') }}#dashboard-notifications';
+                    });
+
+                    document.addEventListener('click', unlockAudio, { once: true });
+                    document.addEventListener('keydown', unlockAudio, { once: true });
+
+                    fetchNotifications(true);
+                    window.setInterval(() => fetchNotifications(false), 5000);
+                };
+                {% endif %}
+
+                const eyeIcon = `
+                    <svg class="icon-eye" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                `;
+
+                const eyeOffIcon = `
+                    <svg class="icon-eye-off" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M3 3l18 18"></path>
+                        <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                        <path d="M9.9 5.2A9.5 9.5 0 0 1 12 5c6 0 9.5 7 9.5 7a14 14 0 0 1-3.1 3.8"></path>
+                        <path d="M6.6 6.6A14 14 0 0 0 2.5 12s3.5 7 9.5 7a9.7 9.7 0 0 0 4.2-.9"></path>
+                    </svg>
+                `;
+
+                const initPasswordToggles = () => {
+                    document.querySelectorAll('input[type="password"], input[data-password-toggle-input]').forEach((field) => {
+                        if (field.dataset.passwordToggleReady === '1') {
+                            return;
+                        }
+
+                        field.dataset.passwordToggleReady = '1';
+                        field.dataset.passwordToggleInput = '1';
+
+                        let wrapper = field.closest('.password-field');
+
+                        if (!wrapper) {
+                            wrapper = document.createElement('div');
+                            wrapper.className = 'password-field';
+                            field.parentNode.insertBefore(wrapper, field);
+                            wrapper.appendChild(field);
+                        }
+
+                        if (!wrapper.querySelector('[data-password-toggle]')) {
+                            const button = document.createElement('button');
+                            button.type = 'button';
+                            button.className = 'password-toggle';
+                            button.dataset.passwordToggle = '1';
+                            button.setAttribute('aria-label', 'Afficher le mot de passe');
+                            button.setAttribute('title', 'Afficher le mot de passe');
+                            button.innerHTML = `${eyeIcon}${eyeOffIcon}`;
+                            wrapper.appendChild(button);
+                        }
+                    });
+                };
+
+                document.addEventListener('click', (event) => {
+                    const button = event.target.closest('[data-password-toggle]');
+
+                    if (!button) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    const field = button.dataset.passwordTarget
+                        ? document.getElementById(button.dataset.passwordTarget)
+                        : button.closest('.password-field')?.querySelector('input[data-password-toggle-input]');
+
+                    if (!field) {
+                        return;
+                    }
+
+                    const isVisible = field.type === 'text';
+                    field.type = isVisible ? 'password' : 'text';
+                    button.classList.toggle('is-visible', !isVisible);
+                    button.setAttribute('aria-label', isVisible ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
+                    button.setAttribute('title', isVisible ? 'Afficher le mot de passe' : 'Masquer le mot de passe');
+                });
+
+                document.addEventListener('DOMContentLoaded', initPasswordToggles);
+                document.addEventListener('turbo:load', initPasswordToggles);
+                initPasswordToggles();
+                {% if app.user %}
+                document.addEventListener('DOMContentLoaded', initGlobalNotifications);
+                document.addEventListener('turbo:load', initGlobalNotifications);
+                initGlobalNotifications();
+                {% endif %}
+            })();
+        </script>
+    </body>
+</html>

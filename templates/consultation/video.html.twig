@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Consultation video{% endblock %}
+
+{% block body %}
+<section class="consult-shell">
+    <div class="panel">
+        <p class="eyebrow">Consultation video</p>
+        <h1>{{ consultation.type ?: 'Consultation en ligne' }}</h1>
+        <div class="meta">
+            <div>{{ consultation.date|date('d/m/Y H:i') }}</div>
+            <div>{{ consultation.medecin ? consultation.medecin.nom : 'Praticien non attribue' }}</div>
+        </div>
+        <div class="video-actions">
+            <a href="https://meet.jit.si/{{ roomName|url_encode }}" target="_blank" rel="noopener" class="btn-secondary">
+                Ouvrir dans un nouvel onglet
+            </a>
+        </div>
+        <p class="muted video-help">
+            Autorisez la camera et le micro lorsque le navigateur le demande. Si la zone reste noire, ouvrez la salle dans un nouvel onglet.
+        </p>
+        <iframe
+            class="video-room"
+            src="https://meet.jit.si/{{ roomName|url_encode }}#config.prejoinPageEnabled=true&config.startWithAudioMuted=false&config.startWithVideoMuted=false"
+            allow="camera; microphone; fullscreen; display-capture; autoplay"
+            referrerpolicy="no-referrer"
+            title="Salle de consultation video">
+        </iframe>
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+<style>
+    .video-actions { margin-top: 1rem; display: flex; justify-content: flex-end; }
+    .video-help { margin-top: .75rem; }
+    .video-room { width: 100%; height: min(70vh, 680px); min-height: 520px; border: 0; border-radius: 18px; overflow: hidden; background: #0f172a; margin-top: 1rem; }
+</style>
+{% endblock %}

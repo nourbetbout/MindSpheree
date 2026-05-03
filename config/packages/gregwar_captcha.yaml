@@ -1,0 +1,5 @@
+gregwar_captcha:
+    width: 180
+    height: 48
+    length: 5
+    invalid_message: 'Le code captcha est incorrect.'

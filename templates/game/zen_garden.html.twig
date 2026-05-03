@@ -1,0 +1,163 @@
+﻿{# templates/game/zen_garden.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Zen Garden - Méditation Mindsphere{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#0a2e1f] to-[#1a4a2a] flex items-center justify-center p-4">
+    <div class="bg-black/40 backdrop-blur-xl rounded-3xl p-8 max-w-2xl w-full border border-white/20">
+        <div class="text-center mb-6">
+            <div class="text-7xl mb-3">🌿</div>
+            <h1 class="text-3xl font-bold text-white">Zen Garden</h1>
+            <p class="text-green-300 text-sm">Cultivez votre sérénité jour après jour</p>
+        </div>
+        
+        <!-- Jardin -->
+        <div class="grid grid-cols-3 gap-4 mb-6">
+            <div id="plant1" class="bg-green-900/40 rounded-2xl p-4 text-center cursor-pointer transition-all hover:scale-105 border border-green-500/30">
+                <div class="text-5xl mb-2">🌱</div>
+                <div class="text-white text-sm">Méditation</div>
+                <div class="text-xs text-green-400">Niv. <span id="level1">1</span></div>
+                <div class="w-full bg-white/20 rounded-full h-1.5 mt-2">
+                    <div id="progress1" class="bg-green-400 h-1.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+            <div id="plant2" class="bg-green-900/40 rounded-2xl p-4 text-center cursor-pointer transition-all hover:scale-105 border border-green-500/30">
+                <div class="text-5xl mb-2">🌿</div>
+                <div class="text-white text-sm">Respiration</div>
+                <div class="text-xs text-green-400">Niv. <span id="level2">1</span></div>
+                <div class="w-full bg-white/20 rounded-full h-1.5 mt-2">
+                    <div id="progress2" class="bg-green-400 h-1.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+            <div id="plant3" class="bg-green-900/40 rounded-2xl p-4 text-center cursor-pointer transition-all hover:scale-105 border border-green-500/30">
+                <div class="text-5xl mb-2">🌸</div>
+                <div class="text-white text-sm">Gratitude</div>
+                <div class="text-xs text-green-400">Niv. <span id="level3">1</span></div>
+                <div class="w-full bg-white/20 rounded-full h-1.5 mt-2">
+                    <div id="progress3" class="bg-green-400 h-1.5 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Message de motivation -->
+        <div id="motivation" class="text-center text-green-200 text-sm italic mb-6"></div>
+        
+        <!-- Statistiques -->
+        <div class="flex justify-around text-center text-white">
+            <div>
+                <div class="text-2xl font-bold text-green-400" id="streak">0</div>
+                <div class="text-xs text-gray-400">Jours de suite</div>
+            </div>
+            <div>
+                <div class="text-2xl font-bold text-amber-400" id="totalPts">0</div>
+                <div class="text-xs text-gray-400">Points gagnés</div>
+            </div>
+            <div>
+                <div class="text-2xl font-bold text-purple-400" id="sessions">0</div>
+                <div class="text-xs text-gray-400">Sessions</div>
+            </div>
+        </div>
+        
+        <button onclick="window.close()" class="mt-6 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition">Fermer</button>
+    </div>
+</div>
+
+<script>
+    let userData = {
+        meditation: { level: 1, xp: 0, nextXp: 100 },
+        respiration: { level: 1, xp: 0, nextXp: 100 },
+        gratitude: { level: 1, xp: 0, nextXp: 100 },
+        streak: 0,
+        totalPoints: 0,
+        sessions: 0
+    };
+    
+    const messages = [
+        "🌱 Chaque petite action compte...",
+        "🌸 La sérénité grandit en vous",
+        "🌿 Vous êtes sur la bonne voie",
+        "💚 La paix intérieure est un voyage",
+        "✨ Votre jardin intérieur s'épanouit"
+    ];
+    
+    function loadData() {
+        const saved = localStorage.getItem('zen_garden');
+        if (saved) userData = JSON.parse(saved);
+        updateDisplay();
+    }
+    
+    function saveData() {
+        localStorage.setItem('zen_garden', JSON.stringify(userData));
+    }
+    
+    function updateDisplay() {
+        for (let i = 1; i <= 3; i++) {
+            const plant = ['meditation', 'respiration', 'gratitude'][i-1];
+            document.getElementById(`level${i}`).innerText = userData[plant].level;
+            const progress = (userData[plant].xp / userData[plant].nextXp) * 100;
+            document.getElementById(`progress${i}`).style.width = `${progress}%`;
+        }
+        document.getElementById('streak').innerText = userData.streak;
+        document.getElementById('totalPts').innerText = userData.totalPoints;
+        document.getElementById('sessions').innerText = userData.sessions;
+        document.getElementById('motivation').innerText = messages[Math.floor(Math.random() * messages.length)];
+    }
+    
+    async function addXp(plant, xpGain) {
+        const plantData = userData[plant];
+        plantData.xp += xpGain;
+        let leveledUp = false;
+        
+        while (plantData.xp >= plantData.nextXp) {
+            plantData.xp -= plantData.nextXp;
+            plantData.level++;
+            plantData.nextXp = Math.floor(plantData.nextXp * 1.2);
+            leveledUp = true;
+        }
+        
+        const pointsGain = xpGain;
+        userData.totalPoints += pointsGain;
+        userData.sessions++;
+        
+        // Mise à jour du streak
+        const today = new Date().toISOString().split('T')[0];
+        const lastDay = localStorage.getItem('last_zen_day');
+        if (lastDay === today) {
+            // Déjà fait aujourd'hui
+        } else if (lastDay === new Date(Date.now() - 86400000).toISOString().split('T')[0]) {
+            userData.streak++;
+        } else {
+            userData.streak = 1;
+        }
+        localStorage.setItem('last_zen_day', today);
+        
+        saveData();
+        updateDisplay();
+        
+        if (leveledUp) {
+            alert(`🌟 Félicitations ! Votre ${plant} est passé niveau ${plantData.level} !`);
+        }
+        
+        // Appel API pour ajouter les points
+        await fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: pointsGain })
+        });
+    }
+    
+    document.getElementById('plant1').onclick = () => addXp('meditation', 25);
+    document.getElementById('plant2').onclick = () => addXp('respiration', 25);
+    document.getElementById('plant3').onclick = () => addXp('gratitude', 25);
+    
+    loadData();
+</script>
+{% endblock %}
+

@@ -1,0 +1,102 @@
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Cohérence Cardiaque{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#0C0C16] to-[#16162A] flex items-center justify-center">
+    <div class="bg-[#1A1A28] rounded-2xl p-8 text-center border border-white/10">
+        <div class="text-6xl mb-4">🌬️</div>
+        <h1 class="text-2xl font-bold text-white mb-2">Cohérence Cardiaque</h1>
+        <p class="text-gray-400 text-sm mb-6">Technique de respiration 4-7-8</p>
+        <div class="text-5xl font-bold text-blue-400 mb-4" id="timer">4</div>
+        <div class="text-white mb-6" id="phase">Inspirez</div>
+        <button id="startBtn" class="px-6 py-2 bg-green-500 rounded-xl font-semibold">Démarrer</button>
+        <button id="stopBtn" class="px-6 py-2 bg-red-500 rounded-xl font-semibold hidden">Arrêter</button>
+        <div class="mt-6 text-xs text-gray-500">+50 points à la fin des 5 cycles</div>
+    </div>
+</div>
+<script>
+    const phases = [
+        { text: "Inspirez", duration: 4, color: "text-blue-400" },
+        { text: "Retenez", duration: 7, color: "text-purple-400" },
+        { text: "Expirez", duration: 8, color: "text-green-400" }
+    ];
+    let phaseIndex = 0, cycle = 0, secondsLeft = 4, running = false, timer = null;
+    const timerEl = document.getElementById('timer');
+    const phaseEl = document.getElementById('phase');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    
+    function updateDisplay() {
+        timerEl.textContent = secondsLeft;
+        timerEl.className = "text-5xl font-bold mb-4 " + phases[phaseIndex].color;
+        phaseEl.textContent = phases[phaseIndex].text;
+        phaseEl.className = "text-white mb-6 " + phases[phaseIndex].color;
+    }
+    
+    function runPhase() {
+        if (!running) return;
+        secondsLeft = phases[phaseIndex].duration;
+        updateDisplay();
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+            secondsLeft--;
+            timerEl.textContent = Math.max(0, secondsLeft);
+            if (secondsLeft <= 0) {
+                clearInterval(timer);
+                phaseIndex++;
+                if (phaseIndex >= 3) {
+                    phaseIndex = 0;
+                    cycle++;
+                    if (cycle >= 5) {
+                        complete();
+                        return;
+                    }
+                }
+                if (running) runPhase();
+            }
+        }, 1000);
+    }
+    
+    function complete() {
+        running = false;
+        clearInterval(timer);
+        timerEl.textContent = "✓";
+        timerEl.className = "text-5xl font-bold mb-4 text-green-400";
+        phaseEl.textContent = "Bravo ! +50 points";
+        phaseEl.className = "text-white mb-6 text-green-400";
+        startBtn.classList.remove('hidden');
+        stopBtn.classList.add('hidden');
+        fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: 50 })
+        });
+        setTimeout(() => alert('🎉 +50 points gagnés !'), 500);
+    }
+    
+    startBtn.onclick = () => {
+        running = true;
+        phaseIndex = 0;
+        cycle = 0;
+        startBtn.classList.add('hidden');
+        stopBtn.classList.remove('hidden');
+        runPhase();
+    };
+    
+    stopBtn.onclick = () => {
+        running = false;
+        clearInterval(timer);
+        startBtn.classList.remove('hidden');
+        stopBtn.classList.add('hidden');
+        timerEl.textContent = "4";
+        phaseEl.textContent = "Inspirez";
+    };
+</script>
+{% endblock %}

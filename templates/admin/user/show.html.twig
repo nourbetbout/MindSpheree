@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateur{% endblock %}
+
+{% block body %}
+    <section class="dashboard-shell">
+        <div class="panel">
+            <p class="eyebrow">Utilisateur #{{ user.id }}</p>
+            <h1>{{ user.nom }}</h1>
+            <p class="muted">{{ user.email }}</p>
+            <span class="role-pill">{{ user.role ? user.role.name : 'Aucun role' }}</span>
+
+            <div class="status-grid">
+                <div><strong>Actif</strong><span>{{ user.accountActive ? 'Oui' : 'Non' }}</span></div>
+                <div><strong>Email verifie</strong><span>{{ user.emailVerified ? 'Oui' : 'Non' }}</span></div>
+                <div><strong>Compte verifie</strong><span>{{ user.verified ? 'Oui' : 'Non' }}</span></div>
+                <div><strong>Consentement</strong><span>{{ user.consent ? 'Oui' : 'Non' }}</span></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Details</h2>
+            <p><strong>Telephone:</strong> {{ user.telephone ?: 'Non renseigne' }}</p>
+            <p><strong>Adresse:</strong> {{ user.adresse ?: 'Non renseignee' }}</p>
+            <p><strong>Photo:</strong> {{ user.photoUrl ?: 'Non renseignee' }}</p>
+            <p><strong>Specialisation:</strong> {{ user.specialization ?: 'Non renseignee' }}</p>
+            <p><strong>Licence:</strong> {{ user.licenseNumber ?: 'Non renseignee' }}</p>
+            <p><strong>Documents:</strong> {{ user.verificationDocuments ?: 'Non fournis' }}</p>
+            <p><strong>Derniere connexion:</strong> {{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : 'Jamais' }}</p>
+
+            <div class="action-row">
+                <a class="btn-primary btn-icon" href="{{ path('app_admin_user_edit', { id: user.id }) }}" aria-label="Modifier {{ user.nom }}" title="Modifier">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
+                    </svg>
+                </a>
+                <a class="btn-link btn-icon" href="{{ path('app_admin_user_index') }}" aria-label="Retour" title="Retour">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M19 12H5"></path>
+                        <path d="m12 19-7-7 7-7"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <form method="post" action="{{ path('app_admin_user_delete', { id: user.id }) }}" class="danger-zone" onsubmit="return confirm('Supprimer cet utilisateur ?');">
+                <p class="muted">Si cet utilisateur possede deja des donnees liees, la suppression sera bloquee. Dans ce cas, desactivez le compte.</p>
+                <input type="hidden" name="_token" value="{{ csrf_token('delete_user_' ~ user.id) }}">
+                <button class="btn-secondary btn-icon btn-icon-danger" type="submit" aria-label="Supprimer {{ user.nom }}" title="Supprimer">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                        <path d="M3 6h18"></path>
+                        <path d="M8 6V4h8v2"></path>
+                        <path d="M19 6 18 20H6L5 6"></path>
+                        <path d="M10 11v5"></path>
+                        <path d="M14 11v5"></path>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </section>
+{% endblock %}

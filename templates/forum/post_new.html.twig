@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle publication – {{ category.title }}{% endblock %}
+
+{% block body %}
+<div class="new-post">
+    <a href="{{ path('app_forum_category', {id: category.id}) }}" class="back-link">← {{ category.title }}</a>
+    <h1>Créer une publication</h1>
+
+    {{ form_start(postForm, {attr: {class: 'post-form'}}) }}
+        {{ form_row(postForm.title, {label: 'Titre'}) }}
+        {{ form_row(postForm.content, {label: 'Contenu', attr: {rows: 8}}) }}
+        <button type="submit" class="btn-primary">Publier</button>
+    {{ form_end(postForm) }}
+</div>
+{% endblock %}

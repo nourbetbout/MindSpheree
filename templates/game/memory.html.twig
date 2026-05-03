@@ -1,0 +1,193 @@
+﻿{% extends 'base.html.twig' %}
+
+{% block title %}Jeu de Mémoire - Mindsphere{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#0F0F16] to-[#1A1A2E] flex items-center justify-center p-4">
+    <div class="bg-[#1A1A28] rounded-2xl p-6 max-w-4xl w-full border border-white/10">
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex gap-6">
+                <div class="text-center">
+                    <div class="text-gray-400 text-xs">⏱ Temps</div>
+                    <div id="timer" class="text-2xl font-bold text-blue-400">00:00</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-gray-400 text-xs">🔄 Mouvements</div>
+                    <div id="moves" class="text-2xl font-bold text-amber-400">0</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-gray-400 text-xs">✅ Paires</div>
+                    <div id="pairs" class="text-2xl font-bold text-green-400">0 / 0</div>
+                </div>
+            </div>
+            <div class="text-amber-400 font-bold" id="points">⭐ 0 pts</div>
+        </div>
+        
+        <div id="game-board" class="grid gap-3 justify-center mb-6" style="grid-template-columns: repeat(4, minmax(70px, 100px));">
+            <!-- Les cartes seront générées ici -->
+        </div>
+        
+        <div class="flex justify-center gap-4">
+            <button id="restartBtn" class="px-6 py-2 bg-purple-500 rounded-xl font-semibold hover:bg-purple-600 transition">🔄 Nouvelle partie</button>
+            <button onclick="window.close()" class="px-6 py-2 bg-gray-600 rounded-xl font-semibold hover:bg-gray-700 transition">Fermer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const THEMES = {
+        0: { name: "Émotions", cards: ["😊","😢","😠","😰","😌","🥰","😤","🤩"], color: "#F56478" },
+        1: { name: "Nature", cards: ["🌸","🌊","🌙","⭐","🌿","🦋","🌈","🔥"], color: "#22C586" },
+        2: { name: "Méditation", cards: ["🧘","🕯️","🫧","🌬️","🙏","💎","🔮","☯️"], color: "#A07DF5" }
+    };
+    
+    let currentTheme = 0;
+    let cards = [], flippedCards = [], matchedCards = [];
+    let moves = 0, timeSeconds = 0, gameStarted = false;
+    let timerInterval = null;
+    let lockBoard = false;
+    
+    const board = document.getElementById('game-board');
+    const timerEl = document.getElementById('timer');
+    const movesEl = document.getElementById('moves');
+    const pairsEl = document.getElementById('pairs');
+    const pointsEl = document.getElementById('points');
+    
+    function initGame() {
+        const themeCards = THEMES[currentTheme].cards;
+        let cardValues = [...themeCards, ...themeCards];
+        for (let i = cardValues.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [cardValues[i], cardValues[j]] = [cardValues[j], cardValues[i]];
+        }
+        cards = cardValues.map((value, index) => ({ id: index, value, flipped: false, matched: false }));
+        flippedCards = [];
+        matchedCards = [];
+        moves = 0;
+        timeSeconds = 0;
+        gameStarted = false;
+        updateStats();
+        renderBoard();
+        if (timerInterval) clearInterval(timerInterval);
+    }
+    
+    function renderBoard() {
+        board.innerHTML = '';
+        cards.forEach(card => {
+            const btn = document.createElement('button');
+            btn.className = `card-btn h-24 rounded-xl text-3xl font-bold transition-all duration-200 ${card.matched ? 'opacity-50 cursor-default' : 'hover:scale-105'}`;
+            if (card.flipped || card.matched) {
+                btn.textContent = card.value;
+                btn.style.background = THEMES[currentTheme].color + '30';
+                btn.style.border = `2px solid ${THEMES[currentTheme].color}`;
+            } else {
+                btn.textContent = '?';
+                btn.style.background = '#2D2D46';
+                btn.style.border = '1px solid #505078';
+            }
+            btn.onclick = () => !lockBoard && !card.flipped && !card.matched && onCardClick(card.id);
+            board.appendChild(btn);
+        });
+    }
+    
+    function onCardClick(id) {
+        if (!gameStarted) {
+            gameStarted = true;
+            startTimer();
+        }
+        if (flippedCards.length === 2) return;
+        
+        cards[id].flipped = true;
+        renderBoard();
+        flippedCards.push(id);
+        
+        if (flippedCards.length === 2) {
+            lockBoard = true;
+            moves++;
+            updateStats();
+            const card1 = cards[flippedCards[0]];
+            const card2 = cards[flippedCards[1]];
+            
+            if (card1.value === card2.value) {
+                card1.matched = true;
+                card2.matched = true;
+                matchedCards.push(card1.id, card2.id);
+                flippedCards = [];
+                lockBoard = false;
+                updateStats();
+                renderBoard();
+                
+                if (matchedCards.length === cards.length) {
+                    endGame();
+                }
+            } else {
+                setTimeout(() => {
+                    cards[flippedCards[0]].flipped = false;
+                    cards[flippedCards[1]].flipped = false;
+                    flippedCards = [];
+                    lockBoard = false;
+                    renderBoard();
+                }, 800);
+            }
+        }
+    }
+    
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            timeSeconds++;
+            const mins = Math.floor(timeSeconds / 60);
+            const secs = timeSeconds % 60;
+            timerEl.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+    
+    function updateStats() {
+        movesEl.textContent = moves;
+        const pairsFound = matchedCards.length / 2;
+        const totalPairs = cards.length / 2;
+        pairsEl.textContent = `${pairsFound} / ${totalPairs}`;
+    }
+    
+    async function endGame() {
+        if (timerInterval) clearInterval(timerInterval);
+        const totalPairs = cards.length / 2;
+        const basePoints = totalPairs * 10;
+        const bonusTime = Math.max(0, 300 - timeSeconds) / 10;
+        const totalPoints = Math.floor(basePoints + bonusTime);
+        
+        pointsEl.innerHTML = `⭐ +${totalPoints} pts !`;
+        
+        await fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: totalPoints })
+        });
+        
+        setTimeout(() => alert(`🎉 Félicitations ! +${totalPoints} points gagnés !`), 300);
+    }
+    
+    document.getElementById('restartBtn').onclick = () => {
+        if (timerInterval) clearInterval(timerInterval);
+        initGame();
+    };
+    
+    initGame();
+</script>
+
+<style>
+    .card-btn {
+        transition: all 0.2s ease;
+        cursor: pointer;
+    }
+    .card-btn:active {
+        transform: scale(0.95);
+    }
+</style>
+{% endblock %}
+

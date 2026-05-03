@@ -1,0 +1,48 @@
+<div class="comment {% if comment.parent %}comment-reply{% endif %}" style="margin-left: {{ comment.parent ? 20 : 0 }}px;">
+    <div class="comment-vote">
+        {{ include('forum/_vote.html.twig', {votable: comment, type: 'comment'}) }}
+    </div>
+    <div class="comment-body">
+        <div class="comment-meta">
+            {% if comment.author.photoUrl %}
+                <img src="{{ asset(comment.author.photoUrl) }}" alt="avatar" class="avatar-tiny">
+            {% else %}
+                <span class="avatar-placeholder-tiny">{{ comment.author.email|first|upper }}</span>
+            {% endif %}
+            <strong>{{ comment.author.nom ?: comment.author.email }}</strong>
+            <span class="comment-date">{{ comment.createdAt|date('d/m/Y H:i') }}</span>
+            {% if comment.updatedAt %} <span class="edited">(modifié)</span>{% endif %}
+        </div>
+        <div class="comment-content">
+            {{ comment.content|nl2br }}
+        </div>
+        {% if app.user and not comment.post.isLocked %}
+            <button type="button" class="reply-toggle">Répondre</button>
+            <div class="reply-form hidden">
+                <form method="post" action="{{ path('app_forum_comment_reply', {id: comment.id}) }}">
+                    <textarea name="content" rows="2" placeholder="Votre réponse..."></textarea>
+                    <button type="submit" class="btn-small">Envoyer</button>
+                </form>
+            </div>
+        {% endif %}
+        {# Report button #}
+{% if app.user and not comment.post.isLocked %}
+    <button type="button" class="report-toggle" title="Signaler ce commentaire">
+        ⚑
+    </button>
+    <div class="report-form hidden">
+        <form method="post" action="{{ path('app_forum_comment_report', {id: comment.id}) }}">
+            <input type="hidden" name="reason" value="contenu abusif">
+            <button type="submit" class="btn-small">Confirmer le signalement</button>
+        </form>
+    </div>
+{% endif %}
+        {% if comment.replies|length > 0 %}
+            <div class="comment-replies">
+                {% for reply in comment.replies %}
+                    {{ include('forum/_comment.html.twig', {comment: reply}) }}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</div>

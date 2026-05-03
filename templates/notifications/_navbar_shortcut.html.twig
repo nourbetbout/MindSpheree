@@ -1,0 +1,23 @@
+{% set notificationTarget = path('app_dashboard') ~ '#dashboard-notifications' %}
+{% if latestNotification %}
+    {% if latestNotification.type in ['forum_comment', 'forum_reply'] and latestNotification.metadata.postId is defined %}
+        {% set notificationTarget = path('app_forum_post_show', {id: latestNotification.metadata.postId}) %}
+    {% elseif latestNotification.type == 'forum_follow' and latestNotification.metadata.followerId is defined %}
+        {% set notificationTarget = path('app_forum_user_profile', {id: latestNotification.metadata.followerId}) %}
+    {% elseif latestNotification.type in ['CRISIS_ALERT', 'HIGH_RISK_ALERT'] and latestNotification.metadata.rapportId is defined %}
+        {% set notificationTarget = path('app_ai_rapport', {id: latestNotification.metadata.rapportId}) %}
+    {% endif %}
+{% endif %}
+
+<div class="navbar-notification-shortcut">
+    <a href="{{ notificationTarget }}" class="navbar-notification-bell {{ unreadNotificationsCount > 0 ? 'has-unread' : '' }}" aria-label="Ouvrir les notifications">
+        <span class="navbar-notification-bell-icon" aria-hidden="true">🔔</span>
+        {% if unreadNotificationsCount > 0 %}
+            <span class="navbar-notification-count">{{ unreadNotificationsCount }}</span>
+        {% endif %}
+    </a>
+    {% include 'notifications/_navbar_dropdown.html.twig' with {
+        notifications: notifications,
+        unreadNotificationsCount: unreadNotificationsCount
+    } only %}
+</div>

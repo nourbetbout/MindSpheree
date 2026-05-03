@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+{% block title %}Consultation{% endblock %}
+{% block body %}
+<section class="consult-shell narrow">
+    <div class="panel">
+        <p class="eyebrow">Consultation</p>
+        <h1>{{ consultation.type ?: 'Consultation' }}</h1>
+        <div class="meta">
+            <div>{{ consultation.date|date('d/m/Y H:i') }}</div>
+            <div>{{ consultation.statut ?: 'SANS_STATUT' }}</div>
+            <div>{{ consultation.medecin ? consultation.medecin.nom : 'Praticien non attribue' }}</div>
+        </div>
+        {% if consultation.statut in ['PLANIFIEE', 'EN_COURS'] and 'en ligne' in (consultation.type ?: '') %}
+            <div class="actions">
+                <a href="{{ path('app_consultation_video', {'id': consultation.id}) }}" class="btn-primary">Demarrer la consultation video</a>
+            </div>
+        {% endif %}
+        <h2>Notes</h2>
+        <p>{{ consultation.notes ?: 'Aucune note disponible.' }}</p>
+        <h2>Recommandations</h2>
+        <p>{{ consultation.recommandations ?: 'Aucune recommandation disponible.' }}</p>
+        <h2>Duree</h2>
+        <p>{{ consultation.duree ? consultation.duree ~ ' minutes' : 'Non renseignee.' }}</p>
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

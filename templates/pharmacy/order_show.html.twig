@@ -1,0 +1,135 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande pharmacie{% endblock %}
+
+{% block body %}
+<section class="order-shell">
+    <div class="order-hero">
+        <div>
+            <p class="eyebrow">Commande pharmacie</p>
+            <h1>{{ order.pharmacy.name }}</h1>
+            <p class="muted">Ordonnance envoyée avec accord du patient le {{ order.patientConsentAt|date('d/m/Y H:i') }}.</p>
+        </div>
+        <span class="status-badge">{{ order.status }}</span>
+    </div>
+
+    <div class="order-grid">
+        <article class="order-card">
+            <h2>Détails patient</h2>
+            <dl>
+                <div><dt>Patient</dt><dd>{{ order.patient.nom }}</dd></div>
+                <div><dt>Téléphone</dt><dd>{{ order.phone ?: order.patient.telephone ?: 'Non renseigné' }}</dd></div>
+                <div><dt>Réception</dt><dd>{{ order.deliveryType == 'DELIVERY' ? 'Livraison à domicile' : 'Retrait en pharmacie' }}</dd></div>
+                <div><dt>Adresse</dt><dd>{{ order.deliveryAddress ?: 'Retrait pharmacie' }}{% if order.city %}, {{ order.city }}{% endif %}</dd></div>
+                <div><dt>Paiement</dt><dd>Paiement à la livraison / au retrait</dd></div>
+                <div><dt>Total</dt><dd>{{ order.totalPrice is not null ? order.totalPrice|number_format(2, ',', ' ') ~ ' TND' : 'En attente pharmacie' }}</dd></div>
+                <div><dt>Frais livraison</dt><dd>{{ order.deliveryFee is not null ? order.deliveryFee|number_format(2, ',', ' ') ~ ' TND' : 'Non renseigné' }}</dd></div>
+                <div><dt>Délai estimé</dt><dd>{{ order.estimatedTime ?: 'En attente pharmacie' }}</dd></div>
+            </dl>
+            {% if order.deliveryNotes %}<p class="note">{{ order.deliveryNotes }}</p>{% endif %}
+        </article>
+
+        <article class="order-card">
+            <h2>Ordonnance</h2>
+            <p>Dr {{ order.prescription.doctor.nom }} - {{ order.prescription.createdAt|date('d/m/Y') }}</p>
+            <div class="medicine-list">
+                {% for item in order.items %}
+                    <div class="medicine-line">
+                        <strong>{{ item.medicineName }}</strong>
+                        <span>{{ item.available ? 'Disponible' : 'A confirmer' }}{% if item.price is not null %} - {{ item.price|number_format(2, ',', ' ') }} TND{% endif %}</span>
+                        {% if item.note %}<small>{{ item.note }}</small>{% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            <a class="btn-secondary" href="{{ path('app_pharmacy_prescription_pdf', {id: order.prescription.id}) }}" target="_blank">Voir ordonnance imprimable</a>
+        </article>
+    </div>
+
+    <article class="order-card">
+        <h2>Suivi de la commande</h2>
+        {% set timeline = order.deliveryType == 'DELIVERY'
+            ? {'SENT_TO_PHARMACY': 'Envoyée', 'ACCEPTED_BY_PHARMACY': 'Acceptée', 'PREPARING': 'En préparation', 'OUT_FOR_DELIVERY': 'En livraison', 'DELIVERED': 'Livrée'}
+            : {'SENT_TO_PHARMACY': 'Envoyée', 'ACCEPTED_BY_PHARMACY': 'Acceptée', 'PREPARING': 'En préparation', 'READY_FOR_PICKUP': 'Prête au retrait', 'DELIVERED': 'Livrée'}
+        %}
+        {% set deliveryIndexes = {'SENT_TO_PHARMACY': 0, 'ACCEPTED_BY_PHARMACY': 1, 'PREPARING': 2, 'OUT_FOR_DELIVERY': 3, 'DELIVERED': 4} %}
+        {% set pickupIndexes = {'SENT_TO_PHARMACY': 0, 'ACCEPTED_BY_PHARMACY': 1, 'PREPARING': 2, 'READY_FOR_PICKUP': 3, 'DELIVERED': 4} %}
+        {% set currentIndex = order.deliveryType == 'DELIVERY' ? deliveryIndexes[order.status]|default(-1) : pickupIndexes[order.status]|default(-1) %}
+        <div class="timeline">
+            {% for key, label in timeline %}
+                {% set isDone = currentIndex >= loop.index0 or order.status == 'DELIVERED' %}
+                <span class="timeline-step {{ isDone ? 'done' : '' }}">✓ {{ label }}</span>
+            {% endfor %}
+        </div>
+    </article>
+
+    {% if order.pharmacy.pharmacist and app.user and order.pharmacy.pharmacist.id == app.user.id %}
+        <article class="order-card">
+            <h2>Confirmation pharmacie</h2>
+            <form method="post" action="{{ path('app_pharmacy_order_status', {id: order.id}) }}" class="status-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('order_status_' ~ order.id) }}">
+                <div class="items-table">
+                    {% for item in order.items %}
+                        <div class="item-row">
+                            <strong>{{ item.medicineName }}</strong>
+                            <label><input type="checkbox" name="available[{{ item.id }}]" value="1" {{ item.available ? 'checked' : '' }}> Disponible</label>
+                            <input name="price[{{ item.id }}]" value="{{ item.price }}" placeholder="Prix TND">
+                            <input name="item_note[{{ item.id }}]" value="{{ item.note }}" placeholder="Note / alternative">
+                        </div>
+                    {% endfor %}
+                </div>
+                <textarea name="pharmacy_note" rows="3" placeholder="Message pour le patient">{{ order.pharmacyNote }}</textarea>
+                <div class="finance-row">
+                    <input name="total_price" value="{{ order.totalPrice }}" placeholder="Prix total TND">
+                    <input name="delivery_fee" value="{{ order.deliveryFee }}" placeholder="Frais de livraison TND">
+                    <input name="estimated_time" value="{{ order.estimatedTime }}" placeholder="Délai estimé, ex: 45 min">
+                </div>
+                <div class="status-actions">
+                    <button class="btn-primary" name="status" value="ACCEPTED_BY_PHARMACY">Accepter</button>
+                    <button class="btn-secondary" name="status" value="REFUSED_BY_PHARMACY">Refuser</button>
+                    <button class="btn-secondary" name="status" value="MEDICATION_UNAVAILABLE">Médicament indisponible</button>
+                    <button class="btn-secondary" name="status" value="ALTERNATIVE_PROPOSED">Proposer alternative</button>
+                    <button class="btn-secondary" name="status" value="PREPARING">Marquer comme en préparation</button>
+                    <button class="btn-secondary" name="status" value="READY_FOR_PICKUP">Marquer comme prête</button>
+                    <button class="btn-secondary" name="status" value="OUT_FOR_DELIVERY">Marquer comme en livraison</button>
+                    <button class="btn-secondary" name="status" value="DELIVERED">Marquer comme livrée</button>
+                </div>
+            </form>
+        </article>
+    {% endif %}
+
+    <div class="order-actions">
+        <a class="btn-secondary" href="{{ path('app_pharmacy_index') }}">Retour pharmacie</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block stylesheets %}
+{{ parent() }}
+<style>
+    body { background: #F4F7F5; }
+    .order-shell { max-width: 1080px; margin: 0 auto; padding: 2rem 1rem 3rem; display: grid; gap: 1rem; color: #1F2937; }
+    .order-hero, .order-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 18px; padding: 1.25rem; box-shadow: 0 18px 38px rgba(31,41,55,.07); }
+    .order-hero { display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+    .order-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .eyebrow { margin: 0 0 .35rem; color: #2E7D72; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; font-weight: 800; }
+    .muted, dt, .medicine-line span, small { color: #6B7280; }
+    dl, .medicine-list, .status-form { display: grid; gap: .75rem; }
+    dl div, .medicine-line, .item-row { padding: .85rem; background: #F8FAF9; border: 1px solid #E5E7EB; border-radius: 14px; }
+    dd { margin: .2rem 0 0; font-weight: 800; }
+    .medicine-line { display: grid; gap: .25rem; }
+    .status-badge { width: fit-content; padding: .35rem .75rem; border-radius: 999px; background: #E8F8F5; color: #1B5E57; font-weight: 900; }
+    .items-table { display: grid; gap: .75rem; }
+    .item-row { display: grid; grid-template-columns: 1fr auto minmax(120px, .3fr) minmax(180px, .6fr); gap: .75rem; align-items: center; }
+    input, textarea { width: 100%; padding: .75rem .85rem; border: 1px solid #E5E7EB; border-radius: 12px; font: inherit; }
+    .status-actions, .order-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+    .timeline, .finance-row { display: grid; gap: .75rem; }
+    .timeline { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .timeline-step { padding: .75rem; border-radius: 999px; background: #F8FAF9; color: #6B7280; text-align: center; font-weight: 800; border: 1px solid #E5E7EB; }
+    .timeline-step.done { background: #E8F8F5; color: #1B5E57; border-color: #8FB9A8; }
+    .finance-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .btn-primary, .btn-secondary { display: inline-flex; justify-content: center; align-items: center; padding: .78rem 1rem; border-radius: 999px; border: 0; text-decoration: none; font-weight: 800; cursor: pointer; }
+    .btn-primary { background: #2E7D72; color: #fff; }
+    .btn-secondary { background: #E8F8F5; color: #1B5E57; }
+    @media (max-width: 900px) { .order-grid, .item-row, .timeline, .finance-row { grid-template-columns: 1fr; } .order-hero { flex-direction: column; align-items: stretch; } }
+</style>
+{% endblock %}

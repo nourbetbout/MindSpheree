@@ -1,0 +1,19 @@
+<div class="table-wrap">
+    <table class="security-table">
+        <thead><tr><th>Date</th><th>Utilisateur</th><th>Type</th><th>Risque</th><th>Statut</th><th>IP</th></tr></thead>
+        <tbody>
+        {% for alert in alerts %}
+            <tr>
+                <td>{{ alert.createdAt|date('d/m/Y H:i') }}</td>
+                <td>{{ alert.user ? alert.user.email : 'Inconnu' }}</td>
+                <td>{{ alert.type }}</td>
+                <td><span class="badge risk-{{ alert.riskScore >= 80 ? 'high' : (alert.riskScore >= 50 ? 'medium' : 'low') }}">{{ alert.riskScore }}</span></td>
+                <td>{{ alert.status }}</td>
+                <td>{{ alert.ipAddress ?: '-' }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="6">Aucune alerte.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

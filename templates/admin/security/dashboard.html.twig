@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard sécurité{% endblock %}
+
+{% block body %}
+<section class="security-shell">
+    <div class="security-hero">
+        <div>
+            <p class="eyebrow">Administration</p>
+            <h1>Supervision sécurité</h1>
+            <p class="muted">Vue consolidée des comptes, alertes et journaux d’authentification.</p>
+        </div>
+        <div class="hero-actions">
+            <a class="btn-secondary" href="{{ path('app_admin_security_alerts') }}">Alertes</a>
+            <a class="btn-secondary" href="{{ path('app_admin_audit_logs') }}">Audit logs</a>
+        </div>
+    </div>
+
+    <div class="security-stats">
+        <article><span>Utilisateurs</span><strong>{{ totalUsers }}</strong></article>
+        <article><span>Comptes bloqués</span><strong>{{ blockedUsers }}</strong></article>
+        <article><span>Échecs aujourd’hui</span><strong>{{ failedToday }}</strong></article>
+        <article><span>Alertes ouvertes</span><strong>{{ openAlerts }}</strong></article>
+    </div>
+
+    <div class="security-grid">
+        <section class="security-card">
+            <h2>Dernières alertes</h2>
+            {% include 'admin/security/_alerts_table.html.twig' with {alerts: alerts} %}
+        </section>
+        <section class="security-card">
+            <h2>Derniers logs</h2>
+            {% include 'admin/security/_logs_table.html.twig' with {logs: logs} %}
+        </section>
+    </div>
+</section>
+{% include 'admin/security/_styles.html.twig' %}
+{% endblock %}

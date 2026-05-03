@@ -1,0 +1,25 @@
+<div class="navbar-notification-dropdown">
+    <div class="navbar-notification-dropdown-title">
+        Notifications
+        {% if unreadNotificationsCount is defined and unreadNotificationsCount > 0 %}
+            <span class="navbar-notification-title-count">{{ unreadNotificationsCount }} non lu(s)</span>
+        {% endif %}
+    </div>
+    {% for notification in notifications %}
+        {% set target = path('app_dashboard') ~ '#dashboard-notifications' %}
+        {% if notification.type in ['forum_comment', 'forum_reply'] and notification.metadata.postId is defined %}
+            {% set target = path('app_forum_post_show', {id: notification.metadata.postId}) %}
+        {% elseif notification.type == 'forum_follow' and notification.metadata.followerId is defined %}
+            {% set target = path('app_forum_user_profile', {id: notification.metadata.followerId}) %}
+        {% elseif notification.type in ['CRISIS_ALERT', 'HIGH_RISK_ALERT'] and notification.metadata.rapportId is defined %}
+            {% set target = path('app_ai_rapport', {id: notification.metadata.rapportId}) %}
+        {% endif %}
+
+        <a href="{{ target }}" class="navbar-notification-item {{ not notification.status ? 'unread' : '' }} {{ notification.type in ['CRISIS_ALERT', 'HIGH_RISK_ALERT'] ? 'crisis-alert' : '' }}">
+            <strong>{{ notification.title ?: notification.type ?: 'Notification' }}</strong>
+            <span>{{ notification.message }}</span>
+        </a>
+    {% else %}
+        <div class="navbar-notification-empty">Aucune notification.</div>
+    {% endfor %}
+</div>

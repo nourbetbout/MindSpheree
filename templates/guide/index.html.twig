@@ -1,0 +1,224 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Guide & Assistance{% endblock %}
+
+{% block body %}
+<section class="guide-shell">
+    <header class="guide-hero">
+        <div>
+            <p class="guide-eyebrow">Centre d'aide MindSphere</p>
+            <h1>Guide & Assistance</h1>
+            <p>Retrouvez ici toutes les étapes pour utiliser facilement la plateforme.</p>
+        </div>
+    </header>
+
+    <div class="guide-search" role="search">
+        <span aria-hidden="true">⌕</span>
+        <input id="guideSearch" type="search" placeholder="Rechercher un guide, exemple : rendez-vous" autocomplete="off" aria-label="Rechercher dans les guides">
+    </div>
+
+    <div id="guideEmpty" class="guide-empty" hidden>Aucun guide ne correspond à votre recherche.</div>
+
+    {% set guides = [
+        {
+            icon: '♙',
+            title: 'Comment créer un compte',
+            description: 'Inscrivez-vous en quelques minutes pour accéder à votre espace personnel.',
+            keywords: 'compte account inscription register utilisateur',
+            steps: [
+                'Cliquez sur Créer un compte depuis la page d’accueil.',
+                'Renseignez vos informations personnelles et votre adresse email.',
+                'Choisissez un mot de passe sécurisé.',
+                'Validez le formulaire puis connectez-vous à votre espace.'
+            ]
+        },
+        {
+            icon: '↪',
+            title: 'Comment se connecter',
+            description: 'Accédez rapidement à votre tableau de bord MindSphere.',
+            keywords: 'connexion login authentification visage password',
+            steps: [
+                'Ouvrez la page de connexion.',
+                'Saisissez votre email et votre mot de passe.',
+                'Utilisez la connexion faciale si elle est déjà activée dans votre profil.',
+                'Après validation, vous êtes redirigé vers votre tableau de bord.'
+            ]
+        },
+        {
+            icon: '▤',
+            title: 'Comment prendre rendez-vous',
+            description: 'Planifiez une consultation avec un professionnel disponible.',
+            keywords: 'rendez-vous appointments consultation medecin agenda annuler',
+            steps: [
+                'Ouvrez la section Rendez-vous.',
+                'Cliquez sur Prendre rendez-vous.',
+                'Sélectionnez le praticien, la date et l’heure souhaitées.',
+                'Confirmez la demande et suivez son statut dans votre liste.'
+            ]
+        },
+        {
+            icon: '✦',
+            title: 'Comment utiliser la pré-consultation IA',
+            description: 'Préparez votre consultation avec un questionnaire guidé et sécurisé.',
+            keywords: 'pre-consultation ai ia questionnaire rapport analyse',
+            steps: [
+                'Accédez à Pré-consultation IA depuis le menu.',
+                'Choisissez le thème qui correspond à votre situation.',
+                'Répondez aux questions avec le plus de précision possible.',
+                'Consultez le rapport généré et partageable avec votre spécialiste.'
+            ]
+        },
+        {
+            icon: '✚',
+            title: 'Comment utiliser la pharmacie',
+            description: 'Gérez vos ordonnances et suivez vos demandes auprès des pharmacies.',
+            keywords: 'pharmacie pharmacy ordonnance medicament stock',
+            steps: [
+                'Ouvrez la section Pharmacie.',
+                'Ajoutez ou consultez une ordonnance.',
+                'Recherchez les pharmacies et les médicaments disponibles.',
+                'Suivez l’état de votre demande depuis votre espace.'
+            ]
+        },
+        {
+            icon: '◆',
+            title: 'Comment utiliser la gamification',
+            description: 'Suivez vos progrès, gagnez des points et débloquez des badges.',
+            keywords: 'gamification points badge defi exercice notification',
+            steps: [
+                'Accédez à la section Gamification.',
+                'Commencez un défi, un exercice ou une activité adaptée.',
+                'Gagnez des points après chaque action réalisée.',
+                'Consultez vos badges, votre niveau et vos notifications.'
+            ]
+        },
+        {
+            icon: '▧',
+            title: 'Sécurité et confidentialité',
+            description: 'Comprenez comment vos données et votre compte sont protégés.',
+            keywords: 'securite security confidentialite privacy donnees data',
+            steps: [
+                'Utilisez un mot de passe unique et difficile à deviner.',
+                'Gardez vos informations de profil à jour.',
+                'Activez les options de sécurité disponibles si nécessaire.',
+                'Vos données sensibles sont utilisées uniquement pour améliorer votre suivi.'
+            ]
+        }
+    ] %}
+
+    <section class="guide-grid" aria-label="Guides d'utilisation">
+        {% for guide in guides %}
+            <article class="guide-card" data-guide-card data-guide-keywords="{{ (guide.title ~ ' ' ~ guide.description ~ ' ' ~ guide.keywords ~ ' ' ~ guide.steps|join(' '))|lower }}">
+                <div class="guide-card-icon" aria-hidden="true">{{ guide.icon }}</div>
+                <div>
+                    <h2>{{ guide.title }}</h2>
+                    <p>{{ guide.description }}</p>
+                </div>
+                <ol>
+                    {% for step in guide.steps %}
+                        <li>{{ step }}</li>
+                    {% endfor %}
+                </ol>
+            </article>
+        {% endfor %}
+    </section>
+
+    <section class="guide-faq" aria-label="Questions fréquentes">
+        <div class="guide-section-title">
+            <p class="guide-eyebrow">FAQ</p>
+            <h2>Questions fréquentes</h2>
+        </div>
+
+        <div class="guide-faq-list">
+            <details>
+                <summary>Comment modifier mon profil ?</summary>
+                <p>Ouvrez la section Profil, modifiez vos informations personnelles, puis enregistrez les changements.</p>
+            </details>
+            <details>
+                <summary>Comment annuler un rendez-vous ?</summary>
+                <p>Dans Rendez-vous, retrouvez la consultation concernée puis utilisez l’action Annuler si elle est disponible.</p>
+            </details>
+            <details>
+                <summary>Comment récupérer mon mot de passe ?</summary>
+                <p>Depuis la page de connexion, utilisez le lien de récupération de mot de passe ou contactez l’assistance si l’option n’est pas disponible.</p>
+            </details>
+            <details>
+                <summary>Comment contacter un médecin ?</summary>
+                <p>Utilisez la messagerie ou prenez rendez-vous avec un praticien depuis la section Rendez-vous.</p>
+            </details>
+            <details>
+                <summary>Comment protéger mes données ?</summary>
+                <p>Gardez votre mot de passe confidentiel, mettez à jour votre profil et évitez de partager votre session avec une autre personne.</p>
+            </details>
+        </div>
+    </section>
+</section>
+
+<style>
+    .guide-shell { display: grid; gap: 1.25rem; color: #0d2741; }
+    .guide-hero, .guide-search, .guide-card, .guide-faq {
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid #e3ecef;
+        box-shadow: 0 14px 36px rgba(15, 55, 63, 0.07);
+    }
+    .guide-hero {
+        border-radius: 18px;
+        padding: clamp(1.4rem, 3vw, 2.4rem);
+        background: linear-gradient(135deg, #eefaf7, #ffffff);
+    }
+    .guide-eyebrow {
+        margin: 0 0 .5rem;
+        color: #008878;
+        font-size: .78rem;
+        font-weight: 900;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+    .guide-hero h1, .guide-section-title h2 { margin: 0; color: #09223d; }
+    .guide-hero h1 { font-size: clamp(2.1rem, 4vw, 3.4rem); line-height: 1.05; }
+    .guide-hero p:not(.guide-eyebrow), .guide-card p, .guide-faq p { color: #526b86; line-height: 1.65; }
+    .guide-search { display: flex; align-items: center; gap: .85rem; border-radius: 16px; padding: .9rem 1rem; }
+    .guide-search span { color: #008878; font-size: 1.2rem; }
+    .guide-search input { width: 100%; border: 0; outline: 0; background: transparent; color: #102a43; font-weight: 800; }
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    .guide-card { display: grid; gap: 1rem; border-radius: 16px; padding: 1.2rem; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .guide-card:hover { transform: translateY(-4px); border-color: #9eddd1; box-shadow: 0 22px 48px rgba(15, 55, 63, 0.11); }
+    .guide-card-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: #e7f5f2; color: #008878; font-size: 1.55rem; font-weight: 900; }
+    .guide-card h2 { margin: 0 0 .3rem; color: #0b2340; font-size: 1.18rem; }
+    .guide-card p { margin: 0; }
+    .guide-card ol { margin: 0; padding-left: 1.2rem; color: #344966; line-height: 1.65; }
+    .guide-card li::marker { color: #008878; font-weight: 900; }
+    .guide-empty { border-radius: 14px; padding: 1rem; background: #fff7ed; color: #9a3412; font-weight: 800; border: 1px solid #fed7aa; }
+    .guide-faq { border-radius: 18px; padding: clamp(1.2rem, 3vw, 1.7rem); }
+    .guide-section-title { margin-bottom: 1rem; }
+    .guide-faq-list { display: grid; gap: .75rem; }
+    .guide-faq details { border: 1px solid #e5eef0; border-radius: 14px; background: #f8fbfb; padding: 1rem; }
+    .guide-faq summary { cursor: pointer; color: #102a43; font-weight: 900; }
+    .guide-faq details[open] { background: #ffffff; border-color: #a9dcd4; }
+    .guide-faq p { margin: .8rem 0 0; }
+    @media (max-width: 700px) { .guide-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script>
+    (function () {
+        const input = document.getElementById('guideSearch');
+        const cards = Array.from(document.querySelectorAll('[data-guide-card]'));
+        const empty = document.getElementById('guideEmpty');
+        if (!input || cards.length === 0) return;
+        function normalize(value) {
+            return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        }
+        input.addEventListener('input', function () {
+            const query = normalize(input.value);
+            let visibleCount = 0;
+            cards.forEach(function (card) {
+                const content = normalize(card.dataset.guideKeywords || card.textContent);
+                const visible = query === '' || content.includes(query);
+                card.hidden = !visible;
+                if (visible) visibleCount += 1;
+            });
+            empty.hidden = visibleCount > 0;
+        });
+    }());
+</script>
+{% endblock %}

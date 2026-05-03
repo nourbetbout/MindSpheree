@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Audit logs{% endblock %}
+
+{% block body %}
+<section class="security-shell">
+    <div class="security-hero">
+        <div><p class="eyebrow">Sécurité</p><h1>Audit logs</h1></div>
+        <a class="btn-secondary" href="{{ path('app_admin_security_dashboard') }}">Dashboard</a>
+    </div>
+    <section class="security-card">
+        {% include 'admin/security/_logs_table.html.twig' with {logs: logs} %}
+    </section>
+</section>
+{% include 'admin/security/_styles.html.twig' %}
+{% endblock %}

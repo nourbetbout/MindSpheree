@@ -1,0 +1,122 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rapport public - MindSphere{% endblock %}
+
+{% block body %}
+<div class="report-page">
+    <section class="panel report-panel">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Rapport public</p>
+                <h1>Rapport du {{ report.date|date('d/m/Y') }}</h1>
+                <p class="muted">Lecture citoyenne des tendances globales partagees par la plateforme.</p>
+            </div>
+            <a href="{{ path('app_public_reports_index') }}" class="btn-secondary">Tous les rapports</a>
+        </div>
+
+        <div class="report-sections">
+            <article class="content-card">
+                <h2>Resume</h2>
+                <p>{{ report.resume|default('Aucun resume disponible.')|nl2br }}</p>
+            </article>
+
+            <article class="content-card">
+                <h2>Recommandations</h2>
+                <p>{{ report.recommandations|default('Aucune recommandation disponible.')|nl2br }}</p>
+            </article>
+
+            <article class="content-card">
+                <h2>Tendances detaillees</h2>
+                {% if trends is not empty %}
+                    <div class="trend-grid">
+                        {% for key, value in trends %}
+                            <div class="trend-card">
+                                <strong>{{ key|replace({'_': ' '})|title }}</strong>
+                                {% if value is iterable %}
+                                    <pre>{{ value|json_encode(constant('JSON_PRETTY_PRINT')) }}</pre>
+                                {% else %}
+                                    <p>{{ value }}</p>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="muted">Aucune tendance detaillee n'a ete enregistree pour ce rapport.</p>
+                {% endif %}
+            </article>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .report-page {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .report-panel {
+            background: rgba(255, 255, 255, 0.96);
+        }
+
+        .report-sections {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .content-card {
+            border: 1px solid #dde7da;
+            border-radius: 18px;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, #ffffff 0%, #f7faf5 100%);
+        }
+
+        .content-card h2 {
+            margin-top: 0;
+        }
+
+        .trend-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+        }
+
+        .trend-card {
+            padding: 1rem;
+            border-radius: 14px;
+            background: #f1f6ee;
+            border: 1px solid #d3e0d0;
+        }
+
+        .trend-card pre {
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 0.8rem;
+            margin: 0.75rem 0 0;
+            font-family: Consolas, monospace;
+        }
+
+        .btn-secondary {
+            display: inline-block;
+            text-decoration: none;
+            border-radius: 999px;
+            padding: 0.7rem 1.1rem;
+            background: #eef3ec;
+            color: #24412a;
+        }
+
+        @media (max-width: 768px) {
+            .report-page {
+                padding: 1rem;
+            }
+
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rapports publics - MindSphere{% endblock %}
+
+{% block body %}
+<div class="reports-page">
+    <section class="panel reports-panel">
+        <div class="section-header">
+            <div>
+                <p class="eyebrow">Tendances generales</p>
+                <h1>Rapports publics</h1>
+                <p class="muted">Une vue simplifiee des tendances partagees avec les citoyens.</p>
+            </div>
+            <a href="{{ path('app_dashboard') }}" class="btn-secondary">Retour dashboard</a>
+        </div>
+
+        {% if reports|length > 0 %}
+            <div class="report-cards">
+                {% for report in reports %}
+                    <article class="report-card">
+                        <div class="report-meta">
+                            <span>{{ report.date|date('d/m/Y H:i') }}</span>
+                            <span>{{ report.tendances|length }} indicateur(s)</span>
+                        </div>
+                        <h2>Rapport public #{{ report.id }}</h2>
+                        <p>{{ report.resume|default('Aucun resume disponible.')|slice(0, 180) }}{% if report.resume and report.resume|length > 180 %}...{% endif %}</p>
+                        <a href="{{ path('app_public_reports_show', {'id': report.id}) }}" class="btn-primary">Voir le rapport</a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-box">
+                <p>Aucun rapport public n'est disponible pour le moment.</p>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .reports-page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .reports-panel {
+            background: rgba(255, 255, 255, 0.96);
+        }
+
+        .report-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.25rem;
+        }
+
+        .report-card {
+            border: 1px solid #dbe4d3;
+            border-radius: 18px;
+            padding: 1.25rem;
+            background: linear-gradient(180deg, #fbfdf8 0%, #f1f7ec 100%);
+            box-shadow: 0 12px 30px rgba(39, 73, 44, 0.08);
+        }
+
+        .report-card h2 {
+            margin: 0.5rem 0 0.75rem;
+        }
+
+        .report-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            font-size: 0.8rem;
+            color: #5f6e5d;
+        }
+
+        .empty-state-box {
+            padding: 2rem;
+            text-align: center;
+            color: #6d776b;
+            border: 1px dashed #c8d2c5;
+            border-radius: 18px;
+            background: #fbfcfa;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            display: inline-block;
+            text-decoration: none;
+            border-radius: 999px;
+            padding: 0.7rem 1.1rem;
+        }
+
+        .btn-primary {
+            background: #2f8f47;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #eef3ec;
+            color: #24412a;
+        }
+
+        @media (max-width: 768px) {
+            .reports-page {
+                padding: 1rem;
+            }
+
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+{% endblock %}

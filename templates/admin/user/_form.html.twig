@@ -1,0 +1,35 @@
+{{ form_start(userForm, { attr: { class: 'stack-lg admin-form' } }) }}
+    <div class="form-grid">
+        {{ form_row(userForm.nom) }}
+        {{ form_row(userForm.email) }}
+        {{ form_row(userForm.telephone) }}
+        {{ form_row(userForm.role) }}
+        {{ form_row(userForm.adresse) }}
+        {{ form_row(userForm.photoUrl) }}
+        {{ form_row(userForm.specialization) }}
+        {{ form_row(userForm.licenseNumber) }}
+        {{ form_row(userForm.verificationDocuments) }}
+        {{ form_row(userForm.plainPassword) }}
+    </div>
+
+    <div class="toggle-grid">
+        {{ form_row(userForm.accountActive) }}
+        {{ form_row(userForm.emailVerified) }}
+        {{ form_row(userForm.verified) }}
+        {{ form_row(userForm.consent) }}
+    </div>
+
+    <div class="action-row">
+        <button class="btn-primary btn-icon btn-icon-success" type="submit" aria-label="{{ button_label|default('Enregistrer') }}" title="{{ button_label|default('Enregistrer') }}">
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+        </button>
+        <a href="{{ path('app_admin_user_index') }}" class="btn-link btn-icon" aria-label="Retour a la liste" title="Retour a la liste">
+            <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                <path d="M19 12H5"></path>
+                <path d="m12 19-7-7 7-7"></path>
+            </svg>
+        </a>
+    </div>
+{{ form_end(userForm) }}

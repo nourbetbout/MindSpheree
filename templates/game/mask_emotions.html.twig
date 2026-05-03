@@ -1,0 +1,243 @@
+﻿{# templates/game/mask_emotions.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Masque des Émotions - Mindsphere{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#1a0a2e] to-[#2a1a3e] flex items-center justify-center p-4">
+    <div class="bg-black/40 backdrop-blur-xl rounded-3xl p-8 max-w-4xl w-full border border-white/20">
+        <div class="text-center mb-6">
+            <div class="text-7xl mb-3">🎭</div>
+            <h1 class="text-3xl font-bold text-white">Masque des Émotions</h1>
+            <p class="text-purple-300 text-sm">Crée ton avatar émotionnel</p>
+        </div>
+        
+        <div class="flex flex-col md:flex-row gap-8">
+            <!-- Avatar -->
+            <div class="flex-1 text-center">
+                <div class="bg-purple-900/30 rounded-2xl p-8 mb-4">
+                    <svg width="200" height="200" viewBox="0 0 200 200" class="mx-auto">
+                        <!-- Visage -->
+                        <circle cx="100" cy="100" r="80" fill="#FFE0B5" stroke="#D4A574" stroke-width="2"/>
+                        
+                        <!-- Yeux -->
+                        <ellipse id="leftEye" cx="65" cy="80" rx="12" ry="8" fill="#2C1810"/>
+                        <ellipse id="rightEye" cx="135" cy="80" rx="12" ry="8" fill="#2C1810"/>
+                        <circle id="leftPupil" cx="68" cy="80" r="4" fill="white"/>
+                        <circle id="rightPupil" cx="138" cy="80" r="4" fill="white"/>
+                        
+                        <!-- Sourcils -->
+                        <path id="leftEyebrow" d="M50 65 Q65 55 80 65" stroke="#5C3A1E" stroke-width="3" fill="none"/>
+                        <path id="rightEyebrow" d="M120 65 Q135 55 150 65" stroke="#5C3A1E" stroke-width="3" fill="none"/>
+                        
+                        <!-- Bouche -->
+                        <path id="mouth" d="M75 130 Q100 150 125 130" stroke="#8B4513" stroke-width="3" fill="none"/>
+                        
+                        <!-- Joues -->
+                        <circle cx="50" cy="110" r="10" fill="#FFB6C1" opacity="0.5"/>
+                        <circle cx="150" cy="110" r="10" fill="#FFB6C1" opacity="0.5"/>
+                    </svg>
+                </div>
+                
+                <div class="text-2xl font-bold text-purple-300" id="emotionName">Neutre</div>
+                <div class="text-sm text-gray-400 mt-1">Collection: <span id="collectionCount">0</span>/<span id="totalEmotions">8</span></div>
+            </div>
+            
+            <!-- Personnalisation -->
+            <div class="flex-1">
+                <h3 class="text-white font-bold mb-4">🎨 Personnalise ton masque</h3>
+                
+                <div class="mb-6">
+                    <label class="text-gray-300 text-sm">👁️ Yeux</label>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="changeEyes('happy')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😊 Heureux</button>
+                        <button onclick="changeEyes('sad')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😢 Triste</button>
+                        <button onclick="changeEyes('angry')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😠 En colère</button>
+                        <button onclick="changeEyes('calm')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😌 Calme</button>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="text-gray-300 text-sm">😮 Bouche</label>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="changeMouth('smile')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😊 Sourire</button>
+                        <button onclick="changeMouth('sad')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😢 Triste</button>
+                        <button onclick="changeMouth('angry')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😠 Colère</button>
+                        <button onclick="changeMouth('neutral')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">😐 Neutre</button>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <label class="text-gray-300 text-sm">🤨 Sourcils</label>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="changeEyebrows('normal')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">Normal</button>
+                        <button onclick="changeEyebrows('angry')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">Fâché</button>
+                        <button onclick="changeEyebrows('sad')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">Triste</button>
+                        <button onclick="changeEyebrows('surprised')" class="px-3 py-2 bg-white/10 rounded-lg hover:bg-white/20">Surpris</button>
+                    </div>
+                </div>
+                
+                <button onclick="saveMask()" class="w-full py-3 bg-gradient-to-r from-purple-500 to-pink-500 rounded-xl font-semibold hover:scale-105 transition">
+                    💾 Sauvegarder mon masque
+                </button>
+            </div>
+        </div>
+        
+        <!-- Émotions débloquées -->
+        <div class="mt-8">
+            <h3 class="text-white font-bold mb-3">🏆 Émotions débloquées</h3>
+            <div id="unlockedEmotions" class="flex flex-wrap gap-3"></div>
+        </div>
+        
+        <button onclick="window.close()" class="mt-6 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition">Fermer</button>
+    </div>
+</div>
+
+<script>
+    let currentMask = {
+        eyes: 'happy',
+        mouth: 'smile',
+        eyebrows: 'normal',
+        emotion: 'Neutre'
+    };
+    
+    let unlockedEmotions = [];
+    
+    function changeEyes(type) {
+        const leftEye = document.getElementById('leftEye');
+        const rightEye = document.getElementById('rightEye');
+        const leftPupil = document.getElementById('leftPupil');
+        const rightPupil = document.getElementById('rightPupil');
+        
+        switch(type) {
+            case 'happy':
+                leftEye.setAttribute('ry', '12');
+                rightEye.setAttribute('ry', '12');
+                break;
+            case 'sad':
+                leftEye.setAttribute('ry', '4');
+                rightEye.setAttribute('ry', '4');
+                break;
+            case 'angry':
+                leftEye.setAttribute('rx', '8');
+                rightEye.setAttribute('rx', '8');
+                break;
+            case 'calm':
+                leftEye.setAttribute('ry', '6');
+                rightEye.setAttribute('ry', '6');
+                break;
+        }
+        currentMask.eyes = type;
+        updateEmotion();
+    }
+    
+    function changeMouth(type) {
+        const mouth = document.getElementById('mouth');
+        switch(type) {
+            case 'smile':
+                mouth.setAttribute('d', 'M75 130 Q100 155 125 130');
+                break;
+            case 'sad':
+                mouth.setAttribute('d', 'M75 140 Q100 115 125 140');
+                break;
+            case 'angry':
+                mouth.setAttribute('d', 'M75 130 L100 135 L125 130');
+                break;
+            case 'neutral':
+                mouth.setAttribute('d', 'M75 135 L100 135 L125 135');
+                break;
+        }
+        currentMask.mouth = type;
+        updateEmotion();
+    }
+    
+    function changeEyebrows(type) {
+        const leftEyebrow = document.getElementById('leftEyebrow');
+        const rightEyebrow = document.getElementById('rightEyebrow');
+        switch(type) {
+            case 'normal':
+                leftEyebrow.setAttribute('d', 'M50 65 Q65 55 80 65');
+                rightEyebrow.setAttribute('d', 'M120 65 Q135 55 150 65');
+                break;
+            case 'angry':
+                leftEyebrow.setAttribute('d', 'M50 55 L80 65');
+                rightEyebrow.setAttribute('d', 'M120 65 L150 55');
+                break;
+            case 'sad':
+                leftEyebrow.setAttribute('d', 'M50 65 Q65 75 80 65');
+                rightEyebrow.setAttribute('d', 'M120 65 Q135 75 150 65');
+                break;
+            case 'surprised':
+                leftEyebrow.setAttribute('d', 'M50 55 Q65 45 80 55');
+                rightEyebrow.setAttribute('d', 'M120 55 Q135 45 150 55');
+                break;
+        }
+        currentMask.eyebrows = type;
+        updateEmotion();
+    }
+    
+    function updateEmotion() {
+        const emotions = {
+            'happy_smile_normal': '😊 Joie',
+            'happy_smile_angry': '😏 Ironique',
+            'sad_sad_sad': '😢 Tristesse',
+            'angry_angry_angry': '😠 Colère',
+            'calm_neutral_normal': '😌 Sérénité',
+            'happy_smile_surprised': '🤩 Extase'
+        };
+        
+        const key = `${currentMask.eyes}_${currentMask.mouth}_${currentMask.eyebrows}`;
+        const emotion = emotions[key] || '🎭 Neutre';
+        
+        document.getElementById('emotionName').innerHTML = emotion;
+        
+        if (!unlockedEmotions.includes(emotion) && emotion !== '🎭 Neutre') {
+            unlockedEmotions.push(emotion);
+            updateUnlockedDisplay();
+            
+            // Ajouter des points
+            fetch('/api/gamification/points/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: 10 })
+            });
+            
+            showToast(`🎉 Nouvelle émotion débloquée : ${emotion} ! +10 pts`);
+        }
+    }
+    
+    function updateUnlockedDisplay() {
+        const container = document.getElementById('unlockedEmotions');
+        container.innerHTML = unlockedEmotions.map(e => `
+            <div class="bg-purple-500/20 rounded-xl px-4 py-2 text-purple-300">${e}</div>
+        `).join('');
+        document.getElementById('collectionCount').innerText = unlockedEmotions.length;
+    }
+    
+    async function saveMask() {
+        await fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: 5 })
+        });
+        showToast('💾 Masque sauvegardé ! +5 pts');
+    }
+    
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-6 right-6 bg-green-500 text-white px-4 py-2 rounded-xl z-50 animate-fade-in-up';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    loadSavedData();
+</script>
+{% endblock %}
+

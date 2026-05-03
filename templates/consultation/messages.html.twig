@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+{% block title %}Messages{% endblock %}
+{% block body %}
+<section class="consult-shell">
+    <div class="panel">
+        <p class="eyebrow">Messagerie</p>
+        <h1>Conversations</h1>
+        {% if conversations|length > 0 %}
+            <div class="list">
+                {% for conversation in conversations %}
+                    <article class="card">
+                        <div class="row">
+                            <div>
+                                <strong>{{ conversation.user.nom }}</strong>
+                                <div class="muted">
+                                    {% if conversation.lastMessage %}
+                                        {{ conversation.lastMessage.date|date('d/m/Y H:i') }}
+                                    {% else %}
+                                        Aucun message
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <a href="{{ path('app_consultation_message_conversation', {'userId': conversation.user.id}) }}" class="btn-secondary">Ouvrir</a>
+                        </div>
+                        {% if conversation.lastMessage %}
+                            <p>{{ conversation.lastMessage.message|slice(0, 140) }}{% if conversation.lastMessage.message|length > 140 %}...{% endif %}</p>
+                        {% endif %}
+                        {% if conversation.unread > 0 %}
+                            <span class="badge">{{ conversation.unread }} non lu(s)</span>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="muted">Aucune conversation disponible pour le moment.</p>
+        {% endif %}
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier utilisateur{% endblock %}
+
+{% block body %}
+    <section class="single-shell">
+        <div class="panel wide-panel">
+            <p class="eyebrow">Administration</p>
+            <h1>Modifier {{ user.nom }}</h1>
+            {{ include('admin/user/_form.html.twig', { button_label: 'Mettre a jour' }) }}
+        </div>
+    </section>
+{% endblock %}

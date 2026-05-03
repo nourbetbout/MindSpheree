@@ -1,0 +1,258 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rapports IA patients{% endblock %}
+
+{% block body %}
+<section class="praticien-rapports-shell">
+    <div class="panel header-panel">
+        <p class="eyebrow">Praticien</p>
+        <h1>Rapports IA des citoyens</h1>
+        <p class="muted">
+            Consultez les analyses IA des patients relies a votre suivi.
+            {% if patientsCount > 0 %}{{ patientsCount }} patient(s) relie(s).{% endif %}
+        </p>
+    </div>
+
+    {% if urgentCases is defined and urgentCases|length > 0 %}
+        <div class="panel urgent-panel">
+            <div class="rapport-head">
+                <div>
+                    <p class="eyebrow">Cas urgents à examiner</p>
+                    <h2>Préconsultations IA prioritaires</h2>
+                </div>
+            </div>
+            <div class="urgent-table">
+                <div class="urgent-row urgent-head">
+                    <span>Patient</span>
+                    <span>Date</span>
+                    <span>Niveau de risque</span>
+                    <span>Thème</span>
+                    <span>Statut</span>
+                    <span>Action</span>
+                </div>
+                {% for rapport in urgentCases %}
+                    {% set metadata = rapport.metadata ?? {} %}
+                    {% set risk = rapport.riskLevel ?? metadata.risk_level ?? 'CRITICAL' %}
+                    <div class="urgent-row">
+                        <strong>{{ rapport.user ? rapport.user.nom : 'Patient' }}</strong>
+                        <span>{{ rapport.date|date('d/m/Y H:i') }}</span>
+                        <span class="badge-risk risk-{{ risk|lower }}">{{ risk }}</span>
+                        <span>{{ metadata.theme_label ?? 'Préconsultation IA' }}</span>
+                        <span>{{ rapport.status }}</span>
+                        <div class="urgent-actions">
+                            <a href="{{ path('app_ai_rapport', {'id': rapport.id}) }}" class="btn-primary">Voir rapport</a>
+                            <a href="{{ path('app_consultation_rendezvous_new') }}" class="btn-secondary">Planifier consultation urgente</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="panel">
+        {% if rapports|length > 0 %}
+            <div class="rapports-list">
+                {% for rapport in rapports %}
+                    {% set metadata = rapport.metadata ?? {} %}
+                    <article class="rapport-card">
+                        <div class="rapport-head">
+                            <div>
+                                <h2>{{ rapport.user ? rapport.user.nom : 'Citoyen' }}</h2>
+                                <p class="muted">{{ rapport.date|date('d/m/Y H:i') }} - {{ metadata.theme_label ?? 'Preconsultation IA' }}</p>
+                            </div>
+                            <span class="badge-risk risk-{{ (metadata.urgent ?? false) ? 'critical' : ((metadata.severity ?? '') == 'Eleve' ? 'high' : ((metadata.severity ?? '') == 'Modere' ? 'moderate' : 'low')) }}">
+                                {{ metadata.urgent ?? false ? 'Urgent' : (metadata.severity ?? 'A revoir') }} - {{ metadata.score ?? rapport.scoreRisque }}/{{ metadata.max_score ?? 100 }}
+                            </span>
+                        </div>
+
+                        <p class="summary">{{ rapport.resume|slice(0, 180) }}{% if rapport.resume|length > 180 %}...{% endif %}</p>
+
+                        <div class="rapport-actions">
+                            <a href="{{ path('app_ai_rapport', {'id': rapport.id}) }}" class="btn-primary">Ouvrir le rapport</a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucun rapport IA disponible pour vos patients pour le moment.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<style>
+    .praticien-rapports-shell {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 2rem 1rem 3rem;
+        display: grid;
+        gap: 1.5rem;
+    }
+
+    .panel {
+        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 22px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        padding: 1.5rem;
+    }
+
+    .eyebrow {
+        margin: 0 0 0.5rem;
+        color: #0f766e;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    h1, h2 {
+        margin: 0;
+        color: #0f172a;
+    }
+
+    .muted {
+        color: #64748b;
+    }
+
+    .rapports-list {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .rapport-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 1rem;
+    }
+
+    .urgent-panel {
+        border-color: #FDECEC;
+    }
+
+    .urgent-table {
+        display: grid;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .urgent-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr 0.9fr 1fr 0.85fr 1.2fr;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.9rem;
+        background: #F8FAF9;
+        border: 1px solid #E5E7EB;
+        border-radius: 14px;
+    }
+
+    .urgent-head {
+        background: transparent;
+        border: 0;
+        color: #6B7280;
+        font-weight: 800;
+    }
+
+    .urgent-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .rapport-head,
+    .rapport-actions {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .summary {
+        color: #334155;
+        line-height: 1.6;
+        margin: 1rem 0;
+    }
+
+    .badge-risk {
+        display: inline-flex;
+        padding: 0.45rem 0.85rem;
+        border-radius: 999px;
+        font-weight: 700;
+    }
+
+    .risk-low {
+        background: #c8e6c9;
+        color: #2e7d32;
+    }
+
+    .risk-moderate {
+        background: #fff3e0;
+        color: #ef6c00;
+    }
+
+    .risk-high {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .risk-critical {
+        background: #FDECEC;
+        color: #B91C1C;
+    }
+
+    .risk-high {
+        background: #FFF4E5;
+        color: #B45309;
+    }
+
+    .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.8rem 1.2rem;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 700;
+        background: #0f766e;
+        color: #fff;
+    }
+
+    .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.8rem 1.2rem;
+        border-radius: 999px;
+        text-decoration: none;
+        font-weight: 700;
+        background: #E8F8F5;
+        color: #1B5E57;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 2rem 1rem;
+    }
+
+    @media (max-width: 720px) {
+        .rapport-head,
+        .rapport-actions,
+        .urgent-row {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .urgent-row {
+            display: grid;
+            grid-template-columns: 1fr;
+        }
+
+        .urgent-head {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}

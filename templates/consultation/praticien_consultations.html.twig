@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+{% block title %}Suivi praticien{% endblock %}
+{% block body %}
+<section class="consult-shell">
+    <div class="stats">
+        <div class="panel stat"><span>Total</span><strong>{{ stats.total }}</strong></div>
+        <div class="panel stat"><span>Planifiees</span><strong>{{ stats.planifiees }}</strong></div>
+        <div class="panel stat"><span>Terminees</span><strong>{{ stats.terminees }}</strong></div>
+    </div>
+    <div class="panel">
+        <p class="eyebrow">Praticien</p>
+        <h1>Mes consultations</h1>
+        {% if pagination|length > 0 %}
+            <div class="list">
+                {% for consultation in pagination %}
+                    <article class="card">
+                        <div class="row">
+                            <div>
+                                <strong>{{ consultation.user ? consultation.user.nom : 'Patient' }}</strong>
+                                <div class="muted">{{ consultation.date|date('d/m/Y H:i') }}</div>
+                            </div>
+                            <a href="{{ path('app_consultation_praticien_edit', {'id': consultation.id}) }}" class="btn-secondary">Editer</a>
+                        </div>
+                        <span class="badge">{{ consultation.statut ?: 'SANS_STATUT' }}</span>
+                        {% if consultation.statut in ['PLANIFIEE', 'EN_COURS'] and 'en ligne' in (consultation.type ?: '') %}
+                            <a href="{{ path('app_consultation_video', {'id': consultation.id}) }}" class="btn-primary">Ouvrir la salle video</a>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+            <div class="pager">{{ knp_pagination_render(pagination) }}</div>
+        {% else %}
+            <p class="muted">Aucune consultation attribuee.</p>
+        {% endif %}
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

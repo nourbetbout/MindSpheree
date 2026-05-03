@@ -1,0 +1,938 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block body %}
+    <section class="auth-page">
+        <div class="auth-card auth-card-register">
+            <div class="auth-brand-row">
+                <a href="{{ path('app_home') }}" class="auth-brand">
+                    <span class="auth-logo">☘</span>
+                    <span>
+                        <strong>MindSphere</strong>
+                        <small>Votre santé mentale, notre priorité</small>
+                    </span>
+                </a>
+                <div class="auth-lang">◎ FR⌄</div>
+            </div>
+
+            <div class="auth-layout register-layout">
+                <aside class="auth-visual" aria-hidden="true">
+                    <div class="auth-illustration">
+                        <span class="auth-dot dot-one"></span>
+                        <span class="auth-dot dot-two"></span>
+                        <span class="auth-bird">⌁</span>
+                        <div class="auth-head">
+                            <div class="auth-brain"></div>
+                        </div>
+                        <div class="auth-leaf leaf-left"></div>
+                        <div class="auth-leaf leaf-right"></div>
+                        <div class="auth-hill hill-one"></div>
+                        <div class="auth-hill hill-two"></div>
+                    </div>
+                    <div class="auth-quote">
+                        <span>“</span>
+                        <p>Chaque petit pas compte. Prenez soin de votre esprit, vous le méritez.</p>
+                        <i>♡</i>
+                    </div>
+                </aside>
+
+                <div class="auth-panel">
+                    <div class="auth-heading">
+                        <h1>Créer un compte <span>❧</span></h1>
+                        <p>Rejoignez MindSphere et commencez votre parcours bien-être.</p>
+                    </div>
+
+                    {{ form_start(registrationForm, { attr: { class: 'stack-lg auth-register-form', id: 'registration-form', novalidate: 'novalidate' } }) }}
+                        <div id="client-error-banner" class="form-error-banner is-hidden" role="alert" aria-live="polite">
+                            <strong>Le formulaire contient des erreurs. Merci de corriger les champs en rouge puis de reessayer.</strong>
+                            <ul id="client-error-list"></ul>
+                        </div>
+
+                        {% if registrationForm.vars.errors|length > 0
+                            or registrationForm.email.vars.errors|length > 0
+                            or registrationForm.telephone.vars.errors|length > 0
+                            or registrationForm.plainPassword.vars.errors|length > 0
+                            or registrationForm.nom.vars.errors|length > 0
+                            or registrationForm.role.vars.errors|length > 0
+                            or registrationForm.specialization.vars.errors|length > 0
+                            or registrationForm.licenseNumber.vars.errors|length > 0
+                            or registrationForm.verificationDocumentFile.vars.errors|length > 0
+                            or registrationForm.consent.vars.errors|length > 0
+                            or registrationForm.captcha.vars.errors|length > 0
+                        %}
+                            <div class="form-error-banner" role="alert" aria-live="polite">
+                                <strong>Le formulaire contient des erreurs. Merci de corriger les champs en rouge puis de reessayer.</strong>
+                                <ul>
+                                    {% for error in registrationForm.vars.errors %}
+                                        <li>{{ error.message }}</li>
+                                    {% endfor %}
+                                    {% for field in [
+                                        registrationForm.nom,
+                                        registrationForm.email,
+                                        registrationForm.telephone,
+                                        registrationForm.role,
+                                        registrationForm.specialization,
+                                        registrationForm.licenseNumber,
+                                        registrationForm.verificationDocumentFile,
+                                        registrationForm.plainPassword,
+                                        registrationForm.consent,
+                                        registrationForm.captcha
+                                    ] %}
+                                        {% for error in field.vars.errors %}
+                                            <li>{{ error.message }}</li>
+                                        {% endfor %}
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        <div class="form-grid">
+                            {{ form_row(registrationForm.nom) }}
+                            {{ form_row(registrationForm.email) }}
+                            {{ form_row(registrationForm.telephone) }}
+                            {{ form_row(registrationForm.role) }}
+                            {{ form_row(registrationForm.adresse) }}
+                            {{ form_row(registrationForm.photoFile) }}
+                            {{ form_row(registrationForm.specialization) }}
+                            {{ form_row(registrationForm.licenseNumber) }}
+                            {{ form_row(registrationForm.verificationDocumentFile) }}
+                            <div class="password-row">
+                                {{ form_label(registrationForm.plainPassword) }}
+                                <div class="password-field">
+                                    {{ form_widget(registrationForm.plainPassword) }}
+                                    <button type="button" class="password-toggle" aria-label="Afficher le mot de passe" title="Afficher le mot de passe" data-password-toggle data-password-target="{{ registrationForm.plainPassword.vars.id }}">
+                                        <svg class="icon-eye" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                        <svg class="icon-eye-off" aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M3 3l18 18"></path>
+                                            <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                                            <path d="M9.9 5.2A9.5 9.5 0 0 1 12 5c6 0 9.5 7 9.5 7a14 14 0 0 1-3.1 3.8"></path>
+                                            <path d="M6.6 6.6A14 14 0 0 0 2.5 12s3.5 7 9.5 7a9.7 9.7 0 0 0 4.2-.9"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                {{ form_help(registrationForm.plainPassword) }}
+                                {{ form_errors(registrationForm.plainPassword) }}
+                            </div>
+                        </div>
+
+                        <div class="auth-password-rules">
+                            <span>Le mot de passe doit contenir :</span>
+                            <small>✓ Au moins 8 caractères</small>
+                            <small>✓ Une lettre majuscule</small>
+                            <small>✓ Un chiffre</small>
+                            <small>✓ Un caractère spécial</small>
+                        </div>
+
+                        {{ form_row(registrationForm.consent) }}
+                        {{ form_row(registrationForm.captcha, { row_attr: { class: 'captcha-row' } }) }}
+
+                        <button class="auth-primary" type="submit">♧ Créer mon compte</button>
+                    {{ form_end(registrationForm) }}
+
+                    <div class="auth-separator"><span>ou s'inscrire avec</span></div>
+                    <button type="button" class="auth-social"><strong>G</strong> Continuer avec Google</button>
+                    <button type="button" class="auth-social"><strong>●</strong> Continuer avec Apple</button>
+
+                    <p class="auth-switch">
+                        Vous avez déjà un compte ?
+                        <a href="{{ path('app_login') }}">Se connecter</a>
+                    </p>
+                </div>
+            </div>
+
+            <footer class="auth-footer">
+                <span>▣ Sécurisé et confidentiel</span>
+                <span>▣ Vos données sont protégées</span>
+            </footer>
+        </div>
+    </section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .ms-guest .topbar,
+        .ms-guest .ambient {
+            display: none;
+        }
+
+        .ms-guest .page-shell,
+        .ms-guest .ms-public-shell,
+        .ms-guest .page-content {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .auth-page {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 2rem;
+            background:
+                radial-gradient(circle at 15% 12%, rgba(147, 211, 198, 0.28), transparent 30%),
+                radial-gradient(circle at 80% 15%, rgba(255, 231, 194, 0.28), transparent 28%),
+                linear-gradient(135deg, #f8fcfb, #eef7f5);
+            color: #0d2741;
+        }
+
+        .auth-card {
+            width: min(960px, 100%);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(176, 205, 209, 0.45);
+            box-shadow: 0 24px 70px rgba(25, 67, 75, 0.14);
+            padding: 2rem;
+        }
+
+        .auth-brand-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            color: #008878;
+            text-decoration: none;
+        }
+
+        .auth-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            background: #e7f6f2;
+            color: #008878;
+            font-weight: 900;
+        }
+
+        .auth-brand strong {
+            display: block;
+            color: #008878;
+            font-size: 1.4rem;
+            line-height: 1;
+        }
+
+        .auth-brand small,
+        .auth-lang,
+        .auth-heading p,
+        .auth-switch,
+        .auth-quote p,
+        .auth-password-rules {
+            color: #526b86;
+        }
+
+        .auth-lang {
+            font-weight: 800;
+        }
+
+        .auth-layout {
+            display: grid;
+            grid-template-columns: 370px minmax(0, 1fr);
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .auth-visual {
+            min-height: 620px;
+            border-radius: 18px;
+            padding: 1.6rem;
+            background: linear-gradient(180deg, #eef9f6, #f7fcfb);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-illustration {
+            position: relative;
+            height: 385px;
+        }
+
+        .auth-head {
+            position: absolute;
+            left: 122px;
+            top: 105px;
+            width: 145px;
+            height: 210px;
+            border-radius: 48% 52% 42% 48%;
+            background: linear-gradient(145deg, #2d9f90, #8ad7c9);
+            box-shadow: 0 20px 45px rgba(23, 141, 124, 0.22);
+        }
+
+        .auth-head::before {
+            content: "";
+            position: absolute;
+            left: -55px;
+            top: 62px;
+            width: 70px;
+            height: 92px;
+            border-radius: 70% 0 0 70%;
+            background: inherit;
+        }
+
+        .auth-brain {
+            position: absolute;
+            left: 32px;
+            top: 36px;
+            width: 82px;
+            height: 55px;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 45% 55% 48% 42%;
+        }
+
+        .auth-brain::before,
+        .auth-brain::after {
+            content: "";
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            border-radius: 999px;
+        }
+
+        .auth-brain::before {
+            inset: 10px 20px 14px 10px;
+        }
+
+        .auth-brain::after {
+            right: 14px;
+            bottom: -30px;
+            width: 18px;
+            height: 42px;
+            border-top: 0;
+            border-left: 0;
+            border-radius: 0 0 999px 0;
+        }
+
+        .auth-leaf {
+            position: absolute;
+            bottom: 60px;
+            width: 120px;
+            height: 150px;
+            background: radial-gradient(ellipse at center, rgba(115, 199, 178, 0.45) 0 28%, transparent 30%);
+        }
+
+        .leaf-left { left: 10px; transform: rotate(-18deg); }
+        .leaf-right { right: 6px; transform: rotate(18deg); }
+        .auth-hill { position: absolute; bottom: -8px; height: 105px; border-radius: 60% 60% 0 0; opacity: 0.8; }
+        .hill-one { left: -70px; right: 95px; background: linear-gradient(145deg, #6cc5b3, #d7f2eb); }
+        .hill-two { left: 100px; right: -70px; background: linear-gradient(145deg, #a9dfcf, #eef8f3); }
+        .auth-dot { position: absolute; width: 9px; height: 9px; border-radius: 999px; background: #9fd9cf; }
+        .dot-one { left: 92px; top: 96px; }
+        .dot-two { left: 55px; top: 142px; }
+        .auth-bird { position: absolute; right: 76px; top: 55px; color: #a6dcd3; font-weight: 900; }
+
+        .auth-quote {
+            position: absolute;
+            left: 2rem;
+            right: 2rem;
+            bottom: 2rem;
+            padding: 1.7rem;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.62);
+            box-shadow: 0 18px 42px rgba(24, 73, 80, 0.1);
+        }
+
+        .auth-quote span {
+            display: block;
+            color: #00937f;
+            font-size: 2rem;
+            font-weight: 900;
+        }
+
+        .auth-quote i {
+            display: grid;
+            place-items: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 999px;
+            background: #fff;
+            color: #00937f;
+            box-shadow: 0 10px 20px rgba(24, 73, 80, 0.12);
+            font-style: normal;
+        }
+
+        .auth-heading {
+            margin-bottom: 1.4rem;
+        }
+
+        .auth-heading h1 {
+            margin: 0 0 0.8rem;
+            color: #0d2741;
+            font-size: clamp(2rem, 4vw, 2.45rem);
+            line-height: 1.05;
+        }
+
+        .auth-heading h1 span,
+        .auth-switch a {
+            color: #008878;
+        }
+
+        .auth-register-form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .auth-register-form .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.8rem 1rem;
+        }
+
+        .auth-register-form .form-row,
+        .auth-register-form .password-row {
+            display: grid;
+            gap: 0.35rem;
+        }
+
+        .auth-register-form label {
+            color: #526b86;
+            font-weight: 800;
+            font-size: 0.9rem;
+        }
+
+        .auth-register-form input,
+        .auth-register-form select,
+        .auth-register-form textarea {
+            width: 100%;
+            min-height: 58px;
+            border: 1px solid #dfe9ec;
+            border-radius: 10px;
+            background: #fff;
+            color: #15314d;
+            font-weight: 700;
+            padding: 0.8rem 1rem;
+            box-shadow: 0 10px 25px rgba(24, 73, 80, 0.04);
+        }
+
+        .auth-register-form .form-row:nth-child(2),
+        .auth-register-form .form-row:nth-child(5),
+        .auth-register-form .form-row:nth-child(6),
+        .auth-register-form .form-row:nth-child(9),
+        .auth-register-form .password-row {
+            grid-column: 1 / -1;
+        }
+
+        .auth-password-rules {
+            display: grid;
+            gap: 0.35rem;
+            margin-top: 0.2rem;
+            font-weight: 700;
+        }
+
+        .auth-password-rules span {
+            color: #526b86;
+            font-weight: 800;
+        }
+
+        .auth-password-rules small {
+            color: #7890a4;
+        }
+
+        .auth-primary {
+            min-height: 58px;
+            border: 0;
+            border-radius: 10px;
+            color: #fff;
+            background: linear-gradient(135deg, #14a391, #008878);
+            box-shadow: 0 16px 32px rgba(20, 163, 145, 0.22);
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .auth-separator {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.4rem 0 1rem;
+            color: #526b86;
+            font-weight: 700;
+        }
+
+        .auth-separator::before,
+        .auth-separator::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: #dfe9ec;
+        }
+
+        .auth-social {
+            width: 100%;
+            min-height: 56px;
+            border: 1px solid #dfe9ec;
+            border-radius: 10px;
+            background: #fff;
+            color: #0d2741;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .auth-switch {
+            margin: 1.2rem 0 0;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .auth-switch a {
+            font-weight: 900;
+            text-decoration: none;
+            margin-left: 0.45rem;
+        }
+
+        .auth-footer {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            margin-top: 2rem;
+            padding-top: 1.4rem;
+            border-top: 1px solid #e7eff1;
+            color: #526b86;
+            font-weight: 700;
+        }
+
+        .form-error-banner {
+            margin-bottom: 1.25rem;
+            padding: 1rem 1.1rem;
+            border-radius: 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            line-height: 1.6;
+        }
+
+        .form-error-banner strong {
+            display: block;
+            margin-bottom: 0.45rem;
+        }
+
+        .form-error-banner.is-hidden {
+            display: none;
+        }
+
+        .form-error-banner ul {
+            margin: 0;
+            padding-left: 1.2rem;
+        }
+
+        .form-grid .form-row ul,
+        .form-grid .form-error-message,
+        .stack-lg > .form-row ul,
+        .stack-lg > .form-error-message {
+            margin: 0.45rem 0 0;
+            padding-left: 1rem;
+            color: #b91c1c;
+            font-size: 0.92rem;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        .form-grid input:invalid,
+        .form-grid select:invalid,
+        .form-grid textarea:invalid {
+            border-color: #fca5a5;
+        }
+
+        .form-grid .form-row:has(ul) input,
+        .form-grid .form-row:has(ul) select,
+        .form-grid .form-row:has(ul) textarea,
+        .stack-lg > .form-row:has(ul) input,
+        .stack-lg > .form-row:has(ul) select,
+        .stack-lg > .form-row:has(ul) textarea {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+        }
+
+        .field-client-error {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+        }
+
+        .captcha-row {
+            display: grid;
+            gap: 0.75rem;
+            max-width: 360px;
+        }
+
+        .captcha-row .captcha_image {
+            display: block;
+            width: 180px;
+            height: 48px;
+            border-radius: 12px;
+            border: 1px solid rgba(38, 49, 45, 0.12);
+            background: rgba(255, 255, 255, 0.76);
+        }
+
+        .password-row {
+            display: grid;
+            gap: 0.35rem;
+        }
+
+        .password-field {
+            position: relative;
+        }
+
+        .password-field input {
+            padding-right: 3.5rem;
+        }
+
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 0.45rem;
+            display: inline-grid;
+            place-items: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            color: var(--accent-strong);
+            background: rgba(255, 255, 255, 0.7);
+            transform: translateY(-50%);
+            cursor: pointer;
+        }
+
+        .password-toggle:hover {
+            color: var(--light);
+            background: var(--accent-strong);
+            transform: translateY(-50%);
+        }
+
+        .password-toggle svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .password-toggle .icon-eye-off,
+        .password-toggle.is-visible .icon-eye {
+            display: none;
+        }
+
+        .password-toggle.is-visible .icon-eye-off {
+            display: block;
+        }
+
+        @media (max-width: 980px) {
+            .auth-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-visual {
+                min-height: 420px;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .auth-page {
+                padding: 0;
+            }
+
+            .auth-card {
+                min-height: 100vh;
+                border-radius: 0;
+                padding: 1.1rem;
+            }
+
+            .auth-register-form .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-footer {
+                flex-direction: column;
+                gap: 0.7rem;
+                text-align: center;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        const initPractitionerFields = () => {
+            const roleSelect = document.getElementById('{{ registrationForm.role.vars.id }}');
+            const practitionerRows = document.querySelectorAll('.practitioner-only');
+
+            if (!roleSelect || practitionerRows.length === 0) {
+                return;
+            }
+
+            if (roleSelect.dataset.practitionerInitDone === '1') {
+                return;
+            }
+            roleSelect.dataset.practitionerInitDone = '1';
+
+            const getNormalizedRole = () => {
+                const selectedOption = roleSelect.options[roleSelect.selectedIndex];
+
+                if (!selectedOption) {
+                    return '';
+                }
+
+                const roleName = selectedOption.dataset.roleName || selectedOption.textContent || '';
+
+                return roleName.trim().toUpperCase();
+            };
+
+            const syncPractitionerFields = () => {
+                const roleName = getNormalizedRole();
+                const isPractitioner = ['PSYCHOLOGUE', 'PSYCHIATRE', 'PHARMACIST', 'PHARMACIEN'].includes(roleName);
+
+                practitionerRows.forEach((row) => {
+                    row.classList.toggle('is-hidden', !isPractitioner);
+
+                    row.querySelectorAll('input, textarea, select').forEach((field) => {
+                        field.required = isPractitioner;
+
+                        if (!isPractitioner) {
+                            field.value = '';
+                        }
+                    });
+                });
+            };
+
+            roleSelect.addEventListener('change', syncPractitionerFields);
+            syncPractitionerFields();
+        };
+
+        document.addEventListener('DOMContentLoaded', initPractitionerFields);
+        document.addEventListener('turbo:load', initPractitionerFields);
+        initPractitionerFields();
+
+        const initRegistrationValidation = () => {
+            const form = document.getElementById('registration-form');
+            const errorBanner = document.getElementById('client-error-banner');
+            const errorList = document.getElementById('client-error-list');
+
+            if (!form || !errorBanner || !errorList || form.dataset.validationInitDone === '1') {
+                return;
+            }
+
+            form.dataset.validationInitDone = '1';
+
+            const fieldIds = {
+                nom: '{{ registrationForm.nom.vars.id }}',
+                email: '{{ registrationForm.email.vars.id }}',
+                telephone: '{{ registrationForm.telephone.vars.id }}',
+                password: '{{ registrationForm.plainPassword.vars.id }}',
+                role: '{{ registrationForm.role.vars.id }}',
+                specialization: '{{ registrationForm.specialization.vars.id }}',
+                licenseNumber: '{{ registrationForm.licenseNumber.vars.id }}',
+                verificationDocumentFile: '{{ registrationForm.verificationDocumentFile.vars.id }}',
+                consent: '{{ registrationForm.consent.vars.id }}',
+                captcha: '{{ registrationForm.captcha.vars.id }}'
+            };
+
+            const getField = (key) => document.getElementById(fieldIds[key]);
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const phoneRegex = /^(\+?[0-9][0-9\s-]{7,19})$/;
+            const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{8,}$/;
+
+            const clearClientErrors = () => {
+                errorList.innerHTML = '';
+                errorBanner.classList.add('is-hidden');
+                form.querySelectorAll('.field-client-error').forEach((field) => {
+                    field.classList.remove('field-client-error');
+                });
+            };
+
+            const addError = (field, message, messages) => {
+                if (field) {
+                    field.classList.add('field-client-error');
+                }
+
+                if (!messages.includes(message)) {
+                    messages.push(message);
+                }
+            };
+
+            const showMessages = (messages) => {
+                if (messages.length === 0) {
+                    errorBanner.classList.add('is-hidden');
+                    errorList.innerHTML = '';
+                    return;
+                }
+
+                errorList.innerHTML = messages.map((message) => `<li>${message}</li>`).join('');
+                errorBanner.classList.remove('is-hidden');
+            };
+
+            const checkAvailability = async () => {
+                const messages = [];
+                const emailField = getField('email');
+                const telephoneField = getField('telephone');
+                const emailValue = emailField ? emailField.value.trim() : '';
+                const telephoneValue = telephoneField ? telephoneField.value.trim() : '';
+
+                if (emailField) {
+                    emailField.classList.remove('field-client-error');
+                }
+
+                if (telephoneField) {
+                    telephoneField.classList.remove('field-client-error');
+                }
+
+                try {
+                    const params = new URLSearchParams();
+                    if (emailField && emailValue !== '' && emailRegex.test(emailValue)) {
+                        params.set('email', emailValue);
+                    }
+                    if (telephoneField && telephoneValue !== '' && phoneRegex.test(telephoneValue)) {
+                        params.set('telephone', telephoneValue);
+                    }
+
+                    if (params.toString() === '') {
+                        return messages;
+                    }
+
+                    const response = await fetch(`{{ path('app_register_check_availability') }}?${params.toString()}`, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+
+                    if (!response.ok) {
+                        return messages;
+                    }
+
+                    const availability = await response.json();
+
+                    if (availability.emailExists) {
+                        addError(emailField, 'Cette adresse email est deja enregistree. Merci d en utiliser une autre.', messages);
+                    }
+
+                    if (availability.telephoneExists) {
+                        addError(telephoneField, 'Ce numero de telephone est deja enregistre. Merci d en utiliser un autre.', messages);
+                    }
+                } catch (error) {
+                    console.error(error);
+                }
+
+                return messages;
+            };
+
+            const emailField = getField('email');
+            const telephoneField = getField('telephone');
+
+            if (emailField) {
+                emailField.addEventListener('blur', async () => {
+                    const messages = await checkAvailability();
+                    showMessages(messages);
+                });
+            }
+
+            if (telephoneField) {
+                telephoneField.addEventListener('blur', async () => {
+                    const messages = await checkAvailability();
+                    showMessages(messages);
+                });
+            }
+
+            form.addEventListener('submit', async (event) => {
+                event.preventDefault();
+                clearClientErrors();
+
+                const messages = [];
+                const nomField = getField('nom');
+                const emailField = getField('email');
+                const telephoneField = getField('telephone');
+                const passwordField = getField('password');
+                const roleField = getField('role');
+                const specializationField = getField('specialization');
+                const licenseNumberField = getField('licenseNumber');
+                const verificationDocumentField = getField('verificationDocumentFile');
+                const consentField = getField('consent');
+                const captchaField = getField('captcha');
+
+                const roleOption = roleField && roleField.selectedIndex >= 0 ? roleField.options[roleField.selectedIndex] : null;
+                const roleName = roleOption ? (roleOption.dataset.roleName || roleOption.textContent || '').trim().toUpperCase() : '';
+                const isPractitioner = ['PSYCHOLOGUE', 'PSYCHIATRE', 'PHARMACIST', 'PHARMACIEN'].includes(roleName);
+
+                const emailValue = emailField ? emailField.value.trim() : '';
+                const telephoneValue = telephoneField ? telephoneField.value.trim() : '';
+
+                if (!nomField || nomField.value.trim().length < 2) {
+                    addError(nomField, 'Nom invalide. Merci de saisir votre nom complet.', messages);
+                }
+
+                if (!emailField || emailValue === '') {
+                    addError(emailField, 'L adresse email est obligatoire.', messages);
+                } else if (!emailRegex.test(emailValue)) {
+                    addError(emailField, 'Format d email invalide. Merci de saisir une adresse email valide.', messages);
+                }
+
+                if (telephoneField && telephoneValue !== '' && !phoneRegex.test(telephoneValue)) {
+                    addError(telephoneField, 'Format de telephone invalide. Merci de saisir un numero valide.', messages);
+                }
+
+                if (!passwordField || passwordField.value === '') {
+                    addError(passwordField, 'Le mot de passe est obligatoire.', messages);
+                } else if (!passwordRegex.test(passwordField.value)) {
+                    addError(passwordField, 'Mot de passe faible. Utilisez au moins 8 caracteres avec majuscule, minuscule, chiffre et caractere special.', messages);
+                }
+
+                if (!roleField || roleField.value === '') {
+                    addError(roleField, 'Merci de choisir un role avant de creer le compte.', messages);
+                }
+
+                if (isPractitioner) {
+                    if (!specializationField || specializationField.value.trim() === '') {
+                        addError(specializationField, 'La specialisation est obligatoire pour les comptes professionnels.', messages);
+                    }
+
+                    if (!licenseNumberField || licenseNumberField.value.trim() === '') {
+                        addError(licenseNumberField, 'Le numero de licence est obligatoire pour les comptes professionnels.', messages);
+                    }
+
+                    if (!verificationDocumentField || verificationDocumentField.files.length === 0) {
+                        addError(verificationDocumentField, 'Le document de verification est obligatoire pour les comptes professionnels.', messages);
+                    }
+                }
+
+                if (!consentField || !consentField.checked) {
+                    addError(consentField, 'Vous devez accepter le consentement avant de continuer.', messages);
+                }
+
+                if (!captchaField || captchaField.value.trim() === '') {
+                    addError(captchaField, 'Merci de recopier le code captcha avant de creer le compte.', messages);
+                }
+
+                const availabilityMessages = await checkAvailability();
+                availabilityMessages.forEach((message) => {
+                    if (!messages.includes(message)) {
+                        messages.push(message);
+                    }
+                });
+
+                if (messages.length > 0) {
+                    showMessages(messages);
+                    errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+
+                form.submit();
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', initRegistrationValidation);
+        document.addEventListener('turbo:load', initRegistrationValidation);
+        initRegistrationValidation();
+    </script>
+{% endblock %}

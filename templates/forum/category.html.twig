@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ category.title }} – Forum{% endblock %}
+
+{% block body %}
+<div class="feed-container">
+    <div class="feed-header">
+        <a href="{{ path('app_forum_index') }}" class="back-link">← Tous les forums</a>
+        <h1 class="feed-title">{{ category.title }}</h1>
+        {% if category.description %}
+            <p class="feed-description">{{ category.description }}</p>
+        {% endif %}
+        <a href="{{ path('app_forum_post_new', {id: category.id}) }}" class="btn-primary">Créer une publication</a>
+    </div>
+
+    <div class="sort-tabs">
+        <a href="{{ path('app_forum_category', {id: category.id}) }}" class="tab active">Récents</a>
+        <a href="{{ path('app_forum_category', {id: category.id, sort: 'top'}) }}" class="tab">Top</a>
+    </div>
+
+    <div class="post-feed">
+        {% for post in posts %}
+            <article class="post-card">
+                <div class="post-main">
+                    <div class="post-header">
+                        <div class="post-author">
+                            {% if post.author.photoUrl %}
+                                <img src="{{ asset(post.author.photoUrl) }}" alt="avatar" class="avatar-small">
+                            {% else %}
+                                <span class="avatar-placeholder-small">{{ post.author.email|first|upper }}</span>
+                            {% endif %}
+                            <span class="author-name">{{ post.author.nom ?: post.author.email }}</span>
+                            <span class="post-date">{{ post.createdAt|date('d/m/Y') }}</span>
+                            {% if post.updatedAt %} <span class="edited">(modifié)</span>{% endif %}
+                        </div>
+                    </div>
+
+                    <h2 class="post-title">
+                        <a href="{{ path('app_forum_post_show', {id: post.id}) }}">{{ post.title }}</a>
+                    </h2>
+
+                    {% if post.mediaName %}
+                        <div class="post-media-thumb">
+                            {% set extension = post.mediaName|split('.')|last|lower %}
+                            {% if extension in ['jpg', 'jpeg', 'png', 'gif', 'webp'] %}
+                                <img src="{{ asset('uploads/post_media/' ~ post.mediaName) }}" alt="image" class="thumb-img">
+                            {% elseif extension in ['mp4', 'webm', 'ogg'] %}
+                                <video class="thumb-video" controls muted preload="metadata">
+                                    <source src="{{ asset('uploads/post_media/' ~ post.mediaName) }}" type="video/{{ extension }}">
+                                </video>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    <div class="post-excerpt">
+                        {{ post.content|slice(0, 300) }}{% if post.content|length > 300 %}…{% endif %}
+                    </div>
+
+                    {# Instagram‑like actions bar placed under the content #}
+                    <div class="post-actions">
+                        {{ include('forum/_vote.html.twig', {votable: post, type: 'post'}) }}
+                        <a href="{{ path('app_forum_post_show', {id: post.id}) }}" class="comment-btn" title="Commenter">
+                            💬
+                        </a>
+                    </div>
+                </div>
+            </article>
+        {% else %}
+            <div class="empty-state">
+                <p>Aucune publication. Soyez le premier à en créer une.</p>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

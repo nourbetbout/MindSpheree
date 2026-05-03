@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Utilisateurs{% endblock %}
+
+{% block body %}
+    <section class="single-shell">
+        <div class="panel wide-panel">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Administration</p>
+                    <p class="muted">Gerer les comptes, roles, validations, consentements et acces.</p>
+                </div>
+                <a href="{{ path('app_admin_user_new') }}" class="btn-primary btn-icon" aria-label="Nouvel utilisateur" title="Nouvel utilisateur">
+                    <span aria-hidden="true">+</span>
+                </a>
+            </div>
+
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Utilisateur</th>
+                            <th>Role</th>
+                            <th>Actif</th>
+                            <th>Blocage</th>
+                            <th>Verifie</th>
+                            <th>Derniere connexion</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                            <tr>
+                                <td>#{{ user.id }}</td>
+                                <td>
+                                    <strong>{{ user.nom }}</strong>
+                                    <span>{{ user.email }}</span>
+                                </td>
+                                <td><span class="role-pill mini">{{ user.role ? user.role.name : 'Aucun' }}</span></td>
+                                <td>{{ user.accountActive ? 'Oui' : 'Non' }}</td>
+                                <td>{{ user.blocked ? 'Bloqué' : 'OK' }}</td>
+                                <td>{{ user.verified ? 'Oui' : 'Non' }}</td>
+                                <td>{{ user.lastLogin ? user.lastLogin|date('d/m/Y H:i') : 'Jamais' }}</td>
+                                <td class="table-actions">
+                                    <a href="{{ path('app_admin_user_show', { id: user.id }) }}" class="btn-icon" aria-label="Voir {{ user.nom }}" title="Voir">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"></path>
+                                            <circle cx="12" cy="12" r="3"></circle>
+                                        </svg>
+                                    </a>
+                                    <a href="{{ path('app_admin_user_edit', { id: user.id }) }}" class="btn-icon" aria-label="Modifier {{ user.nom }}" title="Modifier">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+                                            <path d="M12 20h9"></path>
+                                            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"></path>
+                                        </svg>
+                                    </a>
+                                    {% if user.blocked %}
+                                        <form method="post" action="{{ path('app_admin_user_unblock', {id: user.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('unblock_user_' ~ user.id) }}">
+                                            <button class="btn-icon" title="Débloquer">✓</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="post" action="{{ path('app_admin_user_block', {id: user.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('block_user_' ~ user.id) }}">
+                                            <button class="btn-icon" title="Bloquer">!</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="7">Aucun utilisateur trouve.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+{% endblock %}

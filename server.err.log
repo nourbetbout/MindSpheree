@@ -1,0 +1,45 @@
+[Sat Apr 25 00:47:26 2026] PHP 8.2.12 Development Server (http://127.0.0.1:8000) started
+[Sat Apr 25 00:47:41 2026] 127.0.0.1:61634 Accepted
+[Sat Apr 25 00:47:42 2026] 127.0.0.1:61634 Closing
+[Sat Apr 25 00:47:42 2026] 127.0.0.1:61635 Accepted
+[Sat Apr 25 00:47:42 2026] 127.0.0.1:61635 Closing
+[Sat Apr 25 00:49:21 2026] 127.0.0.1:63339 Accepted
+[Sat Apr 25 00:49:22 2026] 127.0.0.1:63339 Closing
+[Sat Apr 25 00:49:22 2026] 127.0.0.1:53753 Accepted
+[Sat Apr 25 00:49:22 2026] 127.0.0.1:55412 Accepted
+[Sat Apr 25 00:49:23 2026] 127.0.0.1:53753 Closing
+[Sat Apr 25 00:49:24 2026] 127.0.0.1:55412 Closing
+[Sat Apr 25 00:49:24 2026] 127.0.0.1:62509 Accepted
+[Sat Apr 25 00:49:25 2026] 127.0.0.1:62509 Closing
+[Sat Apr 25 00:49:31 2026] 127.0.0.1:56637 Accepted
+[Sat Apr 25 00:49:33 2026] 127.0.0.1:56637 Closing
+[Sat Apr 25 00:49:33 2026] 127.0.0.1:62278 Accepted
+[Sat Apr 25 00:49:34 2026] 127.0.0.1:62278 Closing
+[Sat Apr 25 00:53:34 2026] 127.0.0.1:49698 Accepted
+[Sat Apr 25 00:53:34 2026] 127.0.0.1:49698 Closing
+[Sat Apr 25 00:53:44 2026] 127.0.0.1:49699 Accepted
+[Sat Apr 25 00:53:44 2026] 127.0.0.1:49699 Closing
+[Sat Apr 25 00:54:52 2026] 127.0.0.1:54452 Accepted
+[Sat Apr 25 00:55:10 2026] 127.0.0.1:54452 Closing
+[Sat Apr 25 00:55:40 2026] 127.0.0.1:57951 Accepted
+[Sat Apr 25 00:55:55 2026] 127.0.0.1:57951 Closing
+[Sat Apr 25 00:58:21 2026] 127.0.0.1:53670 Accepted
+[Sat Apr 25 00:58:21 2026] 127.0.0.1:60255 Accepted
+[Sat Apr 25 00:58:23 2026] 127.0.0.1:53670 Closing
+[Sat Apr 25 00:58:23 2026] 127.0.0.1:60255 [200]: GET /assets/app-88340aea5f8424ddadbfe9c95009563f.js
+[Sat Apr 25 00:58:23 2026] 127.0.0.1:60255 Closing
+[Sat Apr 25 00:58:23 2026] 127.0.0.1:63749 Accepted
+[Sat Apr 25 00:58:28 2026] 127.0.0.1:63749 Closing
+[Sat Apr 25 00:58:36 2026] 127.0.0.1:54049 Accepted
+[Sat Apr 25 00:58:39 2026] 127.0.0.1:54049 Closing
+[Sat Apr 25 00:58:39 2026] 127.0.0.1:57295 Accepted
+[Sat Apr 25 00:58:42 2026] 127.0.0.1:57295 Closing
+[Sat Apr 25 00:58:42 2026] 127.0.0.1:50548 Accepted
+[Sat Apr 25 00:58:44 2026] 127.0.0.1:50548 Closing
+[Sat Apr 25 01:03:34 2026] 127.0.0.1:53865 Accepted
+[Sat Apr 25 01:03:36 2026] 127.0.0.1:53865 Closing
+[Sat Apr 25 01:03:36 2026] 127.0.0.1:52706 Accepted
+[Sat Apr 25 01:03:38 2026] 127.0.0.1:52706 Closing
+[Sat Apr 25 01:03:38 2026] 127.0.0.1:54728 Accepted
+[Sat Apr 25 01:03:38 2026] 127.0.0.1:54728 [200]: GET /uploads/verifications/screenshot-2026-04-17-170014-d479469d5121.png
+[Sat Apr 25 01:03:38 2026] 127.0.0.1:54728 Closing

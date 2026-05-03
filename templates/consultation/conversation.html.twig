@@ -1,0 +1,28 @@
+{% extends 'base.html.twig' %}
+{% block title %}Conversation{% endblock %}
+{% block body %}
+<section class="consult-shell narrow">
+    <div class="panel">
+        <p class="eyebrow">Messagerie</p>
+        <h1>Conversation avec {{ partner.nom }}</h1>
+        <div class="message-list">
+            {% for item in messages %}
+                <article class="message {{ item.fromPatient == (not app.user.isPractitioner()) ? 'mine' : '' }}">
+                    <div class="meta">{{ item.date|date('d/m/Y H:i') }}</div>
+                    <p>{{ item.message }}</p>
+                </article>
+            {% else %}
+                <p class="muted">Aucun message dans cette conversation.</p>
+            {% endfor %}
+        </div>
+        {{ form_start(form, {'attr': {'class': 'stack'}}) }}
+            {{ form_row(form.message) }}
+            <div class="actions">
+                <a href="{{ path('app_consultation_messages') }}" class="btn-secondary">Retour</a>
+                <button class="btn-primary" type="submit">Envoyer</button>
+            </div>
+        {{ form_end(form) }}
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

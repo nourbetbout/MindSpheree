@@ -1,0 +1,27 @@
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            $fromEmail: '%env(MAILER_FROM_EMAIL)%'
+            $mailerDsn: '%env(MAILER_DSN)%'
+            $hfApiToken: '%env(string:HF_API_TOKEN)%'
+            $hfModel: '%env(string:HF_CHAT_MODEL)%'
+            $openRouterApiKey: '%env(string:OPENROUTER_API_KEY)%'
+            $openRouterModel: '%env(string:OPENROUTER_MODEL)%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Kernel.php'
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones

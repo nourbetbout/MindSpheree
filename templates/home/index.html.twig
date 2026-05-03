@@ -1,0 +1,697 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}MindSphere - Accueil{% endblock %}
+
+{% block body %}
+    <section class="home-showcase">
+        <header class="home-nav">
+            <a class="home-logo" href="{{ path('app_home') }}">
+                <span class="home-logo-mark">MS</span>
+                <span>
+                    <strong>MindSphere</strong>
+                    <small>Votre santé mentale, notre priorité</small>
+                </span>
+            </a>
+            <nav>
+                <a class="active" href="{{ path('app_home') }}">Accueil</a>
+                <a href="#about">À propos</a>
+                <a href="#features">Fonctionnalités</a>
+                <a href="#resources">Ressources</a>
+                <a href="#blog">Blog</a>
+                <a href="#contact">Contact</a>
+            </nav>
+            <div class="home-nav-actions">
+                <a class="home-login" href="{{ path('app_login') }}">Se connecter</a>
+                <a class="home-register" href="{{ path('app_register') }}">Créer un compte</a>
+            </div>
+        </header>
+
+        <div class="home-hero">
+            <div class="home-hero-copy">
+                <p class="home-pill">Votre bien-être, notre mission</p>
+                <h1>Prenez soin de votre esprit, <span>chaque jour</span></h1>
+                <p>
+                    MindSphere est votre compagnon intelligent pour améliorer votre bien-être mental,
+                    comprendre vos émotions et progresser vers une vie plus équilibrée.
+                </p>
+                <div class="home-actions">
+                    <a class="home-primary" href="{{ path('app_register') }}">Commencer gratuitement</a>
+                    <a class="home-secondary" href="{{ path('app_login') }}">Voir la vidéo</a>
+                </div>
+                <div class="home-trust">
+                    <span>Sécurisé</span>
+                    <span>Confidentiel</span>
+                    <span>Basé sur l'IA</span>
+                </div>
+            </div>
+
+            <div class="home-hero-art" aria-hidden="true">
+                <div class="home-art-circle"></div>
+                <div class="home-head">
+                    <div class="home-brain">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+                <div class="home-plant plant-left"><span></span><span></span><span></span></div>
+                <div class="home-plant plant-right"><span></span><span></span><span></span></div>
+                <div class="home-river"></div>
+                <div class="home-hill hill-left"></div>
+                <div class="home-hill hill-right"></div>
+                <i class="home-dot dot-one"></i>
+                <i class="home-dot dot-two"></i>
+                <i class="home-dot dot-three"></i>
+            </div>
+        </div>
+
+        <div class="home-feature-grid" id="features">
+            <article>
+                <span class="feature-icon brain">AI</span>
+                <div>
+                    <strong>Analyse intelligente</strong>
+                    <p>Notre IA analyse vos émotions et votre état mental pour vous proposer des conseils adaptés.</p>
+                </div>
+            </article>
+            <article>
+                <span class="feature-icon heart">♡</span>
+                <div>
+                    <strong>Suivi personnalisé</strong>
+                    <p>Suivez votre évolution, vos habitudes et vos progrès au quotidien.</p>
+                </div>
+            </article>
+            <article>
+                <span class="feature-icon trophy">🏆</span>
+                <div>
+                    <strong>Gamification motivante</strong>
+                    <p>Relevez des défis, gagnez des badges et restez motivé pour prendre soin de vous.</p>
+                </div>
+            </article>
+            <article>
+                <span class="feature-icon shield">✓</span>
+                <div>
+                    <strong>Confidentiel & sécurisé</strong>
+                    <p>Vos données sont protégées. Votre confidentialité est notre engagement.</p>
+                </div>
+            </article>
+        </div>
+
+        <div class="home-bottom-row" id="about">
+            <article class="home-safe-card">
+                <div class="home-chair-art" aria-hidden="true">
+                    <span class="pot"></span>
+                    <span class="leaf leaf-a"></span>
+                    <span class="leaf leaf-b"></span>
+                    <span class="chair"></span>
+                </div>
+                <div>
+                    <h2>Un espace sûr pour votre bien-être mental</h2>
+                    <p>
+                        MindSphere vous offre des outils scientifiquement validés pour mieux comprendre votre esprit,
+                        gérer le stress, l'anxiété et améliorer votre qualité de vie.
+                    </p>
+                </div>
+            </article>
+
+            <div class="home-stats">
+                <div><strong>10K+</strong><span>Utilisateurs</span><small>nous font confiance</small></div>
+                <div><strong>50K+</strong><span>Analyses réalisées</span><small>chaque jour</small></div>
+                <div><strong>95%</strong><span>Satisfaction</span><small>de nos utilisateurs</small></div>
+                <div><strong>24/7</strong><span>Disponible</span><small>à tout moment</small></div>
+            </div>
+        </div>
+
+        <footer class="home-recommended" id="resources">
+            <p>Recommandé par des professionnels de la santé mentale</p>
+            <div>
+                <span>Psychologues</span>
+                <span>Thérapeutes</span>
+                <span>Médecins</span>
+                <span>Coach bien-être</span>
+            </div>
+        </footer>
+    </section>
+{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .ms-guest {
+            background: #ffffff;
+        }
+
+        .ms-guest .ambient,
+        .ms-guest .topbar {
+            display: none;
+        }
+
+        .ms-guest .page-shell {
+            padding: 0;
+            background:
+                radial-gradient(circle at 88% 30%, rgba(255, 236, 184, 0.34), transparent 18%),
+                linear-gradient(180deg, #ffffff 0%, #ffffff 78%, #effaf6 100%);
+        }
+
+        .ms-guest .page-content {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+        }
+
+        .home-showcase {
+            min-height: 100vh;
+            padding: 24px clamp(20px, 5vw, 86px) 42px;
+            color: #0d2742;
+            background:
+                radial-gradient(circle at 70% 23%, rgba(48, 165, 136, 0.08), transparent 26%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.98));
+        }
+
+        .home-nav {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 28px;
+            align-items: center;
+            max-width: 1320px;
+            margin: 0 auto 34px;
+        }
+
+        .home-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            color: #0d2742;
+            text-decoration: none;
+        }
+
+        .home-logo-mark {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            color: #0f947d;
+            border: 2px solid #42b79c;
+            font-weight: 900;
+        }
+
+        .home-logo strong,
+        .home-logo small {
+            display: block;
+        }
+
+        .home-logo strong {
+            color: #119178;
+            font-size: 1.35rem;
+            line-height: 1;
+        }
+
+        .home-logo small {
+            color: #49647d;
+            font-size: 0.78rem;
+            margin-top: 0.2rem;
+        }
+
+        .home-nav nav {
+            display: flex;
+            justify-content: center;
+            gap: clamp(14px, 2.1vw, 30px);
+        }
+
+        .home-nav nav a,
+        .home-nav-actions a {
+            color: #0d2742;
+            text-decoration: none;
+            font-weight: 800;
+        }
+
+        .home-nav nav a {
+            position: relative;
+            padding: 0.6rem 0;
+        }
+
+        .home-nav nav a.active {
+            color: #0f947d;
+        }
+
+        .home-nav nav a.active::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 3px;
+            border-radius: 999px;
+            background: #0f947d;
+        }
+
+        .home-nav-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .home-login,
+        .home-register {
+            padding: 0.85rem 1.4rem;
+            border-radius: 999px;
+        }
+
+        .home-login {
+            border: 1px solid rgba(13, 39, 66, 0.18);
+            background: #ffffff;
+        }
+
+        .home-register {
+            color: #fff !important;
+            background: linear-gradient(135deg, #16a085, #0f8c78);
+            box-shadow: 0 14px 28px rgba(20, 154, 132, 0.18);
+        }
+
+        .home-hero {
+            max-width: 1320px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: minmax(0, 0.9fr) minmax(460px, 1.1fr);
+            gap: 48px;
+            align-items: center;
+            min-height: 420px;
+        }
+
+        .home-pill {
+            display: inline-flex;
+            margin: 0 0 18px;
+            padding: 0.5rem 0.9rem;
+            border-radius: 999px;
+            color: #1d756b;
+            background: rgba(35, 169, 143, 0.12);
+            font-weight: 800;
+        }
+
+        .home-hero h1 {
+            margin: 0 0 18px;
+            max-width: 12ch;
+            color: #0d2742;
+            font-size: clamp(3.2rem, 5.2vw, 5rem);
+            line-height: 1.08;
+            letter-spacing: 0;
+        }
+
+        .home-hero h1 span {
+            color: #47aa90;
+        }
+
+        .home-hero-copy > p:not(.home-pill) {
+            max-width: 58ch;
+            color: #49647d;
+            font-size: 1.08rem;
+            line-height: 1.65;
+        }
+
+        .home-actions,
+        .home-trust {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .home-actions {
+            margin-top: 26px;
+        }
+
+        .home-primary,
+        .home-secondary {
+            min-height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.85rem 1.6rem;
+            border-radius: 999px;
+            text-decoration: none;
+            font-weight: 900;
+        }
+
+        .home-primary {
+            color: #fff;
+            background: linear-gradient(135deg, #23b28f, #15977f);
+            box-shadow: 0 15px 28px rgba(18, 148, 126, 0.2);
+        }
+
+        .home-secondary {
+            color: #49647d;
+            background: #fff;
+            border: 1px solid rgba(13, 39, 66, 0.1);
+            box-shadow: 0 12px 24px rgba(13, 39, 66, 0.08);
+        }
+
+        .home-trust {
+            margin-top: 18px;
+            color: #49647d;
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .home-trust span:not(:last-child)::after {
+            content: "•";
+            margin-left: 12px;
+            color: #77b8ab;
+        }
+
+        .home-hero-art {
+            position: relative;
+            min-height: 430px;
+            overflow: hidden;
+        }
+
+        .home-art-circle {
+            position: absolute;
+            right: 18%;
+            top: 0;
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            background: rgba(39, 157, 133, 0.08);
+        }
+
+        .home-head {
+            position: absolute;
+            right: 28%;
+            bottom: 50px;
+            width: 205px;
+            height: 320px;
+            border-radius: 50% 48% 42% 44%;
+            background: linear-gradient(180deg, #82c8b3, #45a98d);
+            box-shadow: 0 30px 80px rgba(43, 134, 113, 0.16);
+        }
+
+        .home-head::before {
+            content: "";
+            position: absolute;
+            left: -88px;
+            top: 84px;
+            border-top: 43px solid transparent;
+            border-bottom: 36px solid transparent;
+            border-right: 92px solid #65b89b;
+        }
+
+        .home-brain {
+            position: absolute;
+            left: 35px;
+            top: 58px;
+            width: 132px;
+            height: 92px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            border-radius: 48% 52% 44% 50%;
+        }
+
+        .home-brain span {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.9);
+            border-radius: 999px;
+        }
+
+        .home-brain span:nth-child(1) { left: 13px; top: 17px; width: 48px; height: 28px; }
+        .home-brain span:nth-child(2) { right: 12px; top: 19px; width: 55px; height: 32px; }
+        .home-brain span:nth-child(3) { left: 44px; bottom: 16px; width: 62px; height: 26px; }
+        .home-brain span:nth-child(4) { left: 70px; bottom: -52px; width: 22px; height: 78px; border-top: 0; border-left: 0; }
+
+        .home-river {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 82%;
+            height: 92px;
+            border-radius: 999px 0 0 0;
+            background: linear-gradient(90deg, rgba(198, 232, 222, 0.7), rgba(101, 182, 161, 0.25));
+        }
+
+        .home-hill {
+            position: absolute;
+            bottom: 0;
+            border-radius: 100% 0 0 0;
+            background: rgba(99, 177, 156, 0.24);
+        }
+
+        .hill-left { right: 22%; width: 300px; height: 96px; }
+        .hill-right { right: -8%; width: 280px; height: 130px; background: rgba(69, 158, 136, 0.3); }
+
+        .home-plant {
+            position: absolute;
+            width: 110px;
+            height: 170px;
+        }
+
+        .plant-left { left: 14%; bottom: 65px; }
+        .plant-right { right: 12%; bottom: 95px; transform: scale(0.85); }
+
+        .home-plant span {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 34px;
+            height: 86px;
+            border-radius: 100% 0 100% 0;
+            background: rgba(79, 166, 145, 0.26);
+            transform-origin: bottom center;
+        }
+
+        .home-plant span:nth-child(1) { transform: rotate(-38deg); }
+        .home-plant span:nth-child(2) { transform: rotate(18deg); }
+        .home-plant span:nth-child(3) { height: 120px; width: 2px; background: rgba(79, 166, 145, 0.45); transform: translateX(-50%); }
+
+        .home-dot {
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(72, 174, 149, 0.5);
+        }
+
+        .dot-one { left: 10%; top: 34%; }
+        .dot-two { right: 5%; top: 42%; }
+        .dot-three { left: 28%; top: 16%; }
+
+        .home-feature-grid {
+            max-width: 1220px;
+            margin: 26px auto 24px;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .home-feature-grid article,
+        .home-safe-card {
+            background: rgba(255, 255, 255, 0.86);
+            border: 1px solid rgba(13, 39, 66, 0.08);
+            border-radius: 16px;
+            box-shadow: 0 14px 30px rgba(13, 39, 66, 0.08);
+        }
+
+        .home-feature-grid article {
+            display: grid;
+            grid-template-columns: 72px 1fr;
+            gap: 14px;
+            padding: 22px;
+        }
+
+        .feature-icon {
+            display: grid;
+            place-items: center;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            color: #14977f;
+            background: rgba(38, 172, 143, 0.14);
+            font-weight: 900;
+        }
+
+        .heart { color: #a338d5; background: rgba(174, 80, 217, 0.14); }
+        .trophy { color: #e6a523; background: rgba(247, 188, 64, 0.16); }
+        .shield { color: #287ae6; background: rgba(65, 144, 237, 0.14); }
+
+        .home-feature-grid strong {
+            color: #0d2742;
+        }
+
+        .home-feature-grid p {
+            margin: 8px 0 0;
+            color: #49647d;
+            line-height: 1.55;
+            font-size: 0.92rem;
+        }
+
+        .home-bottom-row {
+            max-width: 1220px;
+            margin: 22px auto 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+            gap: 42px;
+            align-items: center;
+        }
+
+        .home-safe-card {
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            gap: 22px;
+            align-items: center;
+            padding: 26px;
+            background: linear-gradient(135deg, rgba(231, 249, 243, 0.96), rgba(255, 255, 255, 0.82));
+        }
+
+        .home-safe-card h2 {
+            margin: 0 0 10px;
+            color: #0d2742;
+            font-size: 1.45rem;
+        }
+
+        .home-safe-card p {
+            margin: 0;
+            color: #49647d;
+            line-height: 1.6;
+        }
+
+        .home-chair-art {
+            position: relative;
+            min-height: 120px;
+        }
+
+        .pot,
+        .chair,
+        .leaf {
+            position: absolute;
+            display: block;
+        }
+
+        .pot { left: 22px; bottom: 0; width: 44px; height: 28px; border-radius: 8px 8px 12px 12px; background: #dfb47d; }
+        .leaf { left: 36px; bottom: 24px; width: 26px; height: 66px; border-radius: 100% 0 100% 0; background: rgba(93, 183, 157, 0.45); transform-origin: bottom center; }
+        .leaf-a { transform: rotate(-35deg); }
+        .leaf-b { transform: rotate(22deg); }
+        .chair { right: 16px; bottom: 0; width: 72px; height: 74px; border-radius: 18px 18px 8px 8px; background: #5aae94; box-shadow: inset -14px -10px 0 rgba(22, 125, 105, 0.16); }
+
+        .home-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0;
+            text-align: center;
+        }
+
+        .home-stats div {
+            padding: 10px 18px;
+            border-left: 1px solid rgba(13, 39, 66, 0.12);
+        }
+
+        .home-stats div:first-child {
+            border-left: 0;
+        }
+
+        .home-stats strong {
+            display: block;
+            color: #0d2742;
+            font-size: 2rem;
+        }
+
+        .home-stats span,
+        .home-stats small {
+            display: block;
+            color: #31506a;
+        }
+
+        .home-stats span {
+            font-weight: 900;
+        }
+
+        .home-recommended {
+            max-width: 1220px;
+            margin: 34px auto 0;
+            text-align: center;
+            color: #49647d;
+        }
+
+        .home-recommended p {
+            margin: 0 0 18px;
+            color: #31506a;
+            font-weight: 900;
+        }
+
+        .home-recommended div {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 42px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 980px) {
+            .home-nav,
+            .home-hero,
+            .home-bottom-row {
+                grid-template-columns: 1fr;
+            }
+
+            .home-nav nav {
+                order: 3;
+                justify-content: flex-start;
+                flex-wrap: wrap;
+            }
+
+            .home-feature-grid,
+            .home-stats {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .home-showcase {
+                padding: 18px;
+            }
+
+            .home-nav-actions,
+            .home-actions,
+            .home-trust {
+                justify-content: center;
+            }
+
+            .home-hero {
+                text-align: center;
+            }
+
+            .home-pill,
+            .home-hero-copy > p:not(.home-pill) {
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .home-hero h1 {
+                max-width: none;
+                font-size: clamp(2.5rem, 14vw, 3.5rem);
+            }
+
+            .home-hero-art {
+                min-height: 320px;
+            }
+
+            .home-feature-grid,
+            .home-stats,
+            .home-safe-card {
+                grid-template-columns: 1fr;
+            }
+
+            .home-feature-grid article,
+            .home-safe-card {
+                text-align: center;
+                justify-items: center;
+            }
+
+            .home-stats div {
+                border-left: 0;
+                border-top: 1px solid rgba(13, 39, 66, 0.12);
+            }
+
+            .home-stats div:first-child {
+                border-top: 0;
+            }
+        }
+    </style>
+{% endblock %}

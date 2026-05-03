@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+{% block title %}Nouveau rendez-vous{% endblock %}
+{% block body %}
+<section class="consult-shell narrow">
+    <div class="panel">
+        <p class="eyebrow">Consultation</p>
+        <h1>Nouvelle demande de rendez-vous</h1>
+        {{ form_errors(form) }}
+        {{ form_start(form, {'attr': {'class': 'stack'}}) }}
+            {{ form_row(form.medecin) }}
+            {{ form_row(form.date) }}
+            {{ form_row(form.type) }}
+            {{ form_row(form.motif) }}
+            <div class="actions">
+                <a href="{{ path('app_consultation_rendezvous_index') }}" class="btn-secondary">Retour</a>
+                <button class="btn-primary" type="submit">Envoyer la demande</button>
+            </div>
+        {{ form_end(form) }}
+    </div>
+</section>
+{% include 'consultation/_styles.html.twig' %}
+{% endblock %}

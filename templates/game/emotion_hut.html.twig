@@ -1,0 +1,208 @@
+﻿{# templates/game/emotion_hut.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Cabane à Émotions - Mindsphere{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <script>window.tailwind = window.tailwind || {}; window.tailwind.config = { corePlugins: { preflight: false } };</script>
+    <script defer src="https://cdn.tailwindcss.com"></script>
+{% endblock %}
+
+{% block body %}
+<div class="min-h-screen bg-gradient-to-br from-[#1a2e1a] to-[#2a4a2a] flex items-center justify-center p-4">
+    <div class="bg-black/40 backdrop-blur-xl rounded-3xl p-8 max-w-5xl w-full border border-white/20">
+        <div class="text-center mb-6">
+            <div class="text-7xl mb-3">🎪</div>
+            <h1 class="text-3xl font-bold text-white">Cabane à Émotions</h1>
+            <p class="text-green-300 text-sm">Décore ta cabane avec des objets positifs</p>
+        </div>
+        
+        <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Cabane -->
+            <div class="flex-1">
+                <div class="bg-green-900/30 rounded-2xl p-6 min-h-[400px] relative">
+                    <div class="text-center mb-4">
+                        <div class="text-8xl">🏠</div>
+                        <div class="text-white font-bold mt-2">Ma Cabane</div>
+                    </div>
+                    
+                    <div id="hutObjects" class="grid grid-cols-3 gap-3 mt-4">
+                        <!-- Objets placés -->
+                    </div>
+                    
+                    <div class="mt-4 text-center text-green-300 text-sm">
+                        Complétude: <span id="completionPercent">0</span>%
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Inventaire -->
+            <div class="w-80">
+                <h3 class="text-white font-bold mb-4">🎁 Objets à placer</h3>
+                <div id="inventory" class="space-y-2 max-h-[400px] overflow-y-auto">
+                    <div class="object-item bg-amber-500/20 rounded-xl p-3 cursor-pointer hover:bg-amber-500/30 transition" data-object="🌞" data-points="10" data-emotion="Joie">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">🌞</span>
+                            <div>
+                                <div class="text-white">Soleil</div>
+                                <div class="text-xs text-amber-300">Joie +10 pts</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="object-item bg-blue-500/20 rounded-xl p-3 cursor-pointer hover:bg-blue-500/30 transition" data-object="💧" data-points="10" data-emotion="Sérénité">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">💧</span>
+                            <div>
+                                <div class="text-white">Goutte d'eau</div>
+                                <div class="text-xs text-blue-300">Sérénité +10 pts</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="object-item bg-pink-500/20 rounded-xl p-3 cursor-pointer hover:bg-pink-500/30 transition" data-object="🌸" data-points="10" data-emotion="Amour">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">🌸</span>
+                            <div>
+                                <div class="text-white">Fleur de cerisier</div>
+                                <div class="text-xs text-pink-300">Amour +10 pts</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="object-item bg-purple-500/20 rounded-xl p-3 cursor-pointer hover:bg-purple-500/30 transition" data-object="🕯️" data-points="15" data-emotion="Paix">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">🕯️</span>
+                            <div>
+                                <div class="text-white">Bougie</div>
+                                <div class="text-xs text-purple-300">Paix +15 pts</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="object-item bg-green-500/20 rounded-xl p-3 cursor-pointer hover:bg-green-500/30 transition" data-object="🌿" data-points="10" data-emotion="Croissance">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">🌿</span>
+                            <div>
+                                <div class="text-white">Plante verte</div>
+                                <div class="text-xs text-green-300">Croissance +10 pts</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="object-item bg-yellow-500/20 rounded-xl p-3 cursor-pointer hover:bg-yellow-500/30 transition" data-object="📖" data-points="15" data-emotion="Sagesse">
+                        <div class="flex items-center gap-3">
+                            <span class="text-3xl">📖</span>
+                            <div>
+                                <div class="text-white">Livre zen</div>
+                                <div class="text-xs text-yellow-300">Sagesse +15 pts</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <button onclick="window.close()" class="mt-6 w-full py-2 bg-white/10 rounded-xl text-white hover:bg-white/20 transition">Fermer</button>
+    </div>
+</div>
+
+<script>
+    let placedObjects = [];
+    let totalPoints = 0;
+    let maxPoints = 60;
+    
+    function loadHut() {
+        const saved = localStorage.getItem('emotion_hut');
+        if (saved) {
+            const data = JSON.parse(saved);
+            placedObjects = data.objects || [];
+            totalPoints = data.points || 0;
+        }
+        renderHut();
+        updateCompletion();
+    }
+    
+    function renderHut() {
+        const container = document.getElementById('hutObjects');
+        container.innerHTML = placedObjects.map(obj => `
+            <div class="bg-white/10 rounded-xl p-3 text-center relative group">
+                <div class="text-4xl">${obj.emoji}</div>
+                <div class="text-xs text-gray-300 mt-1">${obj.emotion}</div>
+                <button onclick="removeObject('${obj.emoji}')" class="absolute -top-2 -right-2 bg-red-500 rounded-full w-5 h-5 text-xs hidden group-hover:flex items-center justify-center">✕</button>
+            </div>
+        `).join('');
+        
+        if (placedObjects.length === 0) {
+            container.innerHTML = '<div class="col-span-3 text-center text-gray-400 py-8">Clique sur un objet pour décorer ta cabane 🎪</div>';
+        }
+    }
+    
+    async function addObject(emoji, points, emotion) {
+        if (placedObjects.some(obj => obj.emoji === emoji)) {
+            showToast('⚠️ Tu as déjà cet objet dans ta cabane !');
+            return;
+        }
+        
+        placedObjects.push({ emoji, emotion, points });
+        totalPoints += points;
+        
+        localStorage.setItem('emotion_hut', JSON.stringify({
+            objects: placedObjects,
+            points: totalPoints
+        }));
+        
+        renderHut();
+        updateCompletion();
+        
+        // Ajouter les points
+        await fetch('/api/gamification/points/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId: {{ app.user ? app.user.id : 1 }}, points: points })
+        });
+        
+        showToast(`🎉 +${points} pts ! ${emotion} ajouté à ta cabane`);
+        
+        if (placedObjects.length === 6) {
+            showToast('🏆 Félicitations ! Ta cabane est complète !');
+        }
+    }
+    
+    function removeObject(emoji) {
+        const obj = placedObjects.find(o => o.emoji === emoji);
+        if (obj) {
+            placedObjects = placedObjects.filter(o => o.emoji !== emoji);
+            totalPoints -= obj.points;
+            localStorage.setItem('emotion_hut', JSON.stringify({
+                objects: placedObjects,
+                points: totalPoints
+            }));
+            renderHut();
+            updateCompletion();
+            showToast(`🗑️ Objet retiré : ${obj.emoji}`);
+        }
+    }
+    
+    function updateCompletion() {
+        const percent = (placedObjects.length / 6) * 100;
+        document.getElementById('completionPercent').innerText = Math.round(percent);
+    }
+    
+    function showToast(msg) {
+        const toast = document.createElement('div');
+        toast.className = 'fixed bottom-6 right-6 bg-green-500 text-white px-4 py-2 rounded-xl z-50 animate-fade-in-up';
+        toast.innerText = msg;
+        document.body.appendChild(toast);
+        setTimeout(() => toast.remove(), 3000);
+    }
+    
+    document.querySelectorAll('.object-item').forEach(item => {
+        item.onclick = () => {
+            const emoji = item.dataset.object;
+            const points = parseInt(item.dataset.points);
+            const emotion = item.dataset.emotion;
+            addObject(emoji, points, emotion);
+        };
+    });
+    
+    loadHut();
+</script>
+{% endblock %}
+
